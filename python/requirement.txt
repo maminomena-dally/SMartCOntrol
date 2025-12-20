@@ -1,0 +1,5 @@
+qrcode[pil]
+pillow
+pyautogui
+pynput
+python-xlib
