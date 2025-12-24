@@ -1,32 +1,38 @@
 /**
  * Smart Remote Web - Input Controller
  * Gère la communication avec le daemon Python via Child Process
+ * Version améliorée avec gestion d'erreurs robuste
  */
 
 import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import config from '../config/config.js';
+import Logger from '../utils/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const logger = new Logger('InputController');
 
 class InputController {
   constructor() {
     this.pythonProcess = null;
     this.isReady = false;
+    this.commandQueue = [];
   }
 
   /**
    * Démarre le daemon Python
    */
-  start() {
+  async start() {
     return new Promise((resolve, reject) => {
-      const pythonPath = path.join(__dirname, '../../python/venv/bin/python');
-      const scriptPath = path.join(__dirname, '../../python/input_daemon.py');
+      const pythonPath = path.join(__dirname, config.python.venvPath);
+      const scriptPath = path.join(__dirname, config.python.scriptPath);
 
-      console.log('🚀 Démarrage du daemon Python...');
-      console.log(`   Python: ${pythonPath}`);
-      console.log(`   Script: ${scriptPath}`);
+      logger.info('Démarrage du daemon Python...');
+      logger.debug(`Python: ${pythonPath}`);
+      logger.debug(`Script: ${scriptPath}`);
 
       this.pythonProcess = spawn(pythonPath, [scriptPath], {
         stdio: ['pipe', 'pipe', 'pipe']
@@ -34,39 +40,50 @@ class InputController {
 
       // Écouter les logs Python (stderr)
       this.pythonProcess.stderr.on('data', (data) => {
-        console.log(data.toString().trim());
+        const message = data.toString().trim();
+        if (message) {
+          console.log(message);
+        }
       });
 
-      // Écouter stdout (si besoin de retours)
+      // Écouter stdout
       this.pythonProcess.stdout.on('data', (data) => {
-        console.log(`[Python stdout]: ${data.toString().trim()}`);
+        logger.debug(`[Python stdout]: ${data.toString().trim()}`);
       });
 
       // Gestion des erreurs
       this.pythonProcess.on('error', (error) => {
-        console.error('❌ Erreur Python:', error);
+        logger.error('Erreur Python process', error);
+        this.isReady = false;
         reject(error);
       });
 
       // Gestion de la fermeture
       this.pythonProcess.on('close', (code) => {
-        console.log(`⚠️ Daemon Python fermé (code: ${code})`);
+        if (code !== 0) {
+          logger.warn(`Daemon Python fermé avec code: ${code}`);
+        }
         this.isReady = false;
       });
 
       // Attendre que Python soit prêt
+      const readyTimeout = setTimeout(() => {
+        if (!this.isReady) {
+          logger.error('Timeout: Python daemon non démarré');
+          reject(new Error('Python daemon startup timeout'));
+        }
+      }, config.python.startupTimeout);
+
       this.pythonProcess.stderr.once('data', () => {
+        clearTimeout(readyTimeout);
         this.isReady = true;
-        console.log('✅ Daemon Python prêt');
+        logger.success('Daemon Python prêt');
+        
+        // Traiter les commandes en attente
+        this.processQueue();
+        
         resolve();
       });
-
-      // Timeout de 5 secondes
-      setTimeout(() => {
-        if (!this.isReady) {
-          reject(new Error('Timeout: Python daemon non démarré'));
-        }
-      }, 5000);
     });
   }
 
@@ -75,7 +92,8 @@ class InputController {
    */
   sendCommand(command) {
     if (!this.isReady || !this.pythonProcess) {
-      console.error('❌ Daemon Python non prêt');
+      logger.warn('Daemon Python non prêt, mise en file d\'attente');
+      this.commandQueue.push(command);
       return false;
     }
 
@@ -84,8 +102,21 @@ class InputController {
       this.pythonProcess.stdin.write(json);
       return true;
     } catch (error) {
-      console.error('❌ Erreur envoi commande:', error);
+      logger.error('Erreur envoi commande', error);
       return false;
+    }
+  }
+
+  /**
+   * Traite la file d'attente des commandes
+   */
+  processQueue() {
+    if (this.commandQueue.length > 0) {
+      logger.info(`Traitement de ${this.commandQueue.length} commandes en attente`);
+      while (this.commandQueue.length > 0) {
+        const command = this.commandQueue.shift();
+        this.sendCommand(command);
+      }
     }
   }
 
@@ -156,12 +187,13 @@ class InputController {
    */
   stop() {
     if (this.pythonProcess) {
-      console.log('🛑 Arrêt du daemon Python...');
+      logger.info('Arrêt du daemon Python...');
       this.pythonProcess.kill('SIGTERM');
       this.pythonProcess = null;
       this.isReady = false;
+      this.commandQueue = [];
     }
   }
 }
 
-export default InputController; 
+export default InputController;

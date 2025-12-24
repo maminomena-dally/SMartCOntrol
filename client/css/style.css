@@ -1,0 +1,310 @@
+/**
+ * Styles principaux de l'application
+ */
+
+/* Import des dépendances */
+@import './reset.css';
+@import './variables.css';
+
+/* Layout principal */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ==================== HEADER ==================== */
+
+.header {
+  background: rgba(15, 23, 42, 0.95);
+  padding: var(--spacing-md) var(--spacing-lg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  flex-shrink: 0;
+  z-index: var(--z-dropdown);
+}
+
+.header h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  animation: pulse 2s infinite;
+}
+
+.status-dot.disconnected {
+  background: var(--color-error);
+  animation: none;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ==================== TRACKPAD ==================== */
+
+.trackpad {
+  flex: 1;
+  background: var(--trackpad-bg);
+  position: relative;
+  touch-action: none;
+  cursor: none;
+  overflow: hidden;
+}
+
+/* Overlay indicatif */
+.trackpad-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0.3;
+  pointer-events: none;
+  transition: opacity var(--transition-base);
+}
+
+.trackpad.active .trackpad-overlay {
+  opacity: 0;
+}
+
+.trackpad-overlay svg {
+  width: 120px;
+  height: 120px;
+  opacity: 0.5;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.trackpad-overlay p {
+  margin-top: var(--spacing-md);
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+/* Indicateur de toucher */
+.touch-indicator {
+  position: absolute;
+  width: var(--trackpad-indicator-size);
+  height: var(--trackpad-indicator-size);
+  border-radius: var(--radius-full);
+  background: rgba(99, 102, 241, 0.3);
+  border: 2px solid rgba(99, 102, 241, 0.6);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform var(--transition-fast);
+  z-index: var(--z-base);
+}
+
+.touch-indicator.active {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ==================== BOUTONS ==================== */
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  background: var(--bg-primary);
+  flex-shrink: 0;
+}
+
+.btn {
+  padding: var(--spacing-lg);
+  min-height: var(--button-height);
+  background: var(--button-bg);
+  border: none;
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  transform: translate(-50%, -50%);
+  transition: width var(--transition-base), height var(--transition-base);
+}
+
+.btn:active::before {
+  width: 300px;
+  height: 300px;
+}
+
+.btn:active {
+  background: var(--button-bg-active);
+  transform: scale(0.98);
+}
+
+.btn-left {
+  border-right: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-right {
+  border-left: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ==================== OVERLAY D'ERREUR ==================== */
+
+.error-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.95);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: var(--z-modal);
+  animation: fadeIn var(--transition-base);
+}
+
+.error-overlay.show {
+  display: flex;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.error-content {
+  text-align: center;
+  padding: var(--spacing-2xl);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-xl);
+  max-width: 90%;
+  animation: slideUp var(--transition-slow);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.error-content h2 {
+  color: var(--color-error);
+  margin-bottom: var(--spacing-md);
+  font-size: var(--text-2xl);
+}
+
+.error-content p {
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-lg);
+  font-size: var(--text-base);
+}
+
+.reconnect-btn {
+  padding: var(--spacing-md) var(--spacing-xl);
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.reconnect-btn:hover {
+  background: var(--color-primary-dark);
+}
+
+.reconnect-btn:active {
+  transform: scale(0.95);
+}
+
+/* ==================== ANIMATIONS ==================== */
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.loading {
+  background: linear-gradient(
+    90deg,
+    var(--bg-secondary) 0%,
+    var(--bg-tertiary) 50%,
+    var(--bg-secondary) 100%
+  );
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media (max-width: 768px) {
+  .header h1 {
+    font-size: var(--text-lg);
+  }
+  
+  .status {
+    font-size: var(--text-xs);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .header {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+  
+  .buttons {
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  .btn {
+    min-height: 50px;
+    padding: var(--spacing-md);
+    font-size: var(--text-sm);
+  }
+}

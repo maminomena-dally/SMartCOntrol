@@ -1,0 +1,57 @@
+/**
+ * Reset CSS - Normalisation cross-browser
+ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+html {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Désactiver la sélection de texte */
+body,
+button,
+input,
+textarea {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Désactiver le zoom tactile */
+button,
+input,
+textarea,
+select {
+  font-size: 16px; /* Évite le zoom sur iOS */
+}
+
+/* Désactiver le highlight au tap sur mobile */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Désactiver le pull-to-refresh sur mobile */
+body {
+  overscroll-behavior: none;
+}

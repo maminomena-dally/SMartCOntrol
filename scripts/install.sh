@@ -6,13 +6,13 @@ echo "========================================"
 
 # Vérifier Node.js
 if ! command -v node &> /dev/null; then
-    echo "❌ Node.js non installé"
+    echo "Node.js non installé"
     exit 1
 fi
 
 # Vérifier Python
 if ! command -v python &> /dev/null; then
-    echo "❌ Python non installé"
+    echo "Python non installé"
     exit 1
 fi
 
@@ -38,6 +38,6 @@ deactivate
 cd ..
 
 echo ""
-echo "✅ Installation terminée !"
+echo "Installation terminée !"
 echo ""
 echo "Pour démarrer: ./scripts/start.sh"

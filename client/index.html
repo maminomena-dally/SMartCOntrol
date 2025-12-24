@@ -2,366 +2,72 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  
   <title>Smart Remote Web</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #0f172a;
-      color: white;
-      overflow: hidden;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Header */
-    .header {
-      background: rgba(15, 23, 42, 0.95);
-      padding: 12px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
-    }
-
-    .header h1 {
-      font-size: 1.2rem;
-      font-weight: 600;
-    }
-
-    .status {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10b981;
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
-
-    /* Trackpad Zone */
-    .trackpad {
-      flex: 1;
-      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      position: relative;
-      touch-action: none;
-      cursor: none;
-    }
-
-    .trackpad-overlay {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      opacity: 0.3;
-      pointer-events: none;
-    }
-
-    .trackpad-overlay svg {
-      width: 120px;
-      height: 120px;
-      opacity: 0.5;
-    }
-
-    .trackpad-overlay p {
-      margin-top: 16px;
-      font-size: 0.9rem;
-    }
-
-    /* Touch Indicator */
-    .touch-indicator {
-      position: absolute;
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: rgba(99, 102, 241, 0.3);
-      border: 2px solid rgba(99, 102, 241, 0.6);
-      pointer-events: none;
-      transform: translate(-50%, -50%) scale(0);
-      transition: transform 0.1s ease-out;
-    }
-
-    .touch-indicator.active {
-      transform: translate(-50%, -50%) scale(1);
-    }
-
-    /* Click Buttons */
-    .buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0;
-      background: #0f172a;
-    }
-
-    .btn {
-      padding: 24px;
-      background: #1e293b;
-      border: none;
-      color: white;
-      font-size: 1rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      cursor: pointer;
-      transition: all 0.2s;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .btn:active {
-      background: #334155;
-      transform: scale(0.98);
-    }
-
-    .btn-left {
-      border-right: 0.5px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .btn-right {
-      border-left: 0.5px solid rgba(255, 255, 255, 0.1);
-    }
-
-    /* Connection Error */
-    .error-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.9);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-    }
-
-    .error-overlay.show {
-      display: flex;
-    }
-
-    .error-content {
-      text-align: center;
-      padding: 30px;
-    }
-
-    .error-content h2 {
-      color: #ef4444;
-      margin-bottom: 16px;
-    }
-
-    .reconnect-btn {
-      margin-top: 20px;
-      padding: 12px 24px;
-      background: #6366f1;
-      border: none;
-      border-radius: 8px;
-      color: white;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-  </style>
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="/css/style.css">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+  
+  <!-- Manifest PWA -->
+  <link rel="manifest" href="/manifest.json">
 </head>
 <body>
   <!-- Header -->
-  <div class="header">
+  <header class="header">
     <h1>🎮 Smart Remote</h1>
     <div class="status">
       <span class="status-dot"></span>
-      <span id="status-text">Connecté</span>
+      <span id="status-text">Connexion...</span>
     </div>
-  </div>
+  </header>
 
-  <!-- Trackpad -->
-  <div class="trackpad" id="trackpad">
+  <!-- Trackpad Zone -->
+  <main class="trackpad" id="trackpad">
     <div class="trackpad-overlay">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg viewBox="0 0 24 24">
         <path d="M12 5v14M5 12h14"/>
       </svg>
       <p>Glissez pour déplacer le curseur</p>
     </div>
     <div class="touch-indicator" id="touch-indicator"></div>
-  </div>
+  </main>
 
   <!-- Click Buttons -->
-  <div class="buttons">
-    <button class="btn btn-left" id="btn-left">Clic Gauche</button>
-    <button class="btn btn-right" id="btn-right">Clic Droit</button>
-  </div>
+  <footer class="buttons">
+    <button class="btn btn-left" id="btn-left" type="button">
+      Clic Gauche
+    </button>
+    <button class="btn btn-right" id="btn-right" type="button">
+      Clic Droit
+    </button>
+  </footer>
+
+  <!-- Keyboard Button (floating) -->
+  <button class="btn-keyboard" id="btn-keyboard" type="button" aria-label="Ouvrir le clavier">
+    ⌨️
+  </button>
+
+  <!-- Hidden input for keyboard -->
+  <input type="text" id="hidden-input" class="hidden-input" autocomplete="off" />
 
   <!-- Error Overlay -->
   <div class="error-overlay" id="error-overlay">
     <div class="error-content">
-      <h2>❌ Connexion perdue</h2>
+      <h2>Connexion perdue</h2>
       <p>Impossible de se connecter au serveur</p>
       <button class="reconnect-btn" onclick="location.reload()">Reconnecter</button>
     </div>
   </div>
 
-  <script>
-    // Configuration
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
-    
-    if (!token) {
-      alert('❌ Token manquant. Scannez le QR code à nouveau.');
-      window.location.href = '/';
-    }
-    
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.host}?token=${token}`;
-    
-    console.log('🔗 Connexion WebSocket:', wsUrl);
-    console.log('🔑 Token:', token);
-
-    // Éléments DOM
-    const trackpad = document.getElementById('trackpad');
-    const touchIndicator = document.getElementById('touch-indicator');
-    const statusText = document.getElementById('status-text');
-    const errorOverlay = document.getElementById('error-overlay');
-    const btnLeft = document.getElementById('btn-left');
-    const btnRight = document.getElementById('btn-right');
-
-    // WebSocket
-    let ws = null;
-    let isConnected = false;
-
-    function connectWebSocket() {
-      ws = new WebSocket(wsUrl);
-
-      ws.onopen = () => {
-        console.log('✅ WebSocket connecté');
-        isConnected = true;
-        statusText.textContent = 'Connecté';
-        errorOverlay.classList.remove('show');
-      };
-
-      ws.onclose = () => {
-        console.log('❌ WebSocket déconnecté');
-        isConnected = false;
-        statusText.textContent = 'Déconnecté';
-        errorOverlay.classList.add('show');
-      };
-
-      ws.onerror = (error) => {
-        console.error('❌ Erreur WebSocket:', error);
-      };
-
-      ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === 'pong') {
-          console.log('Pong reçu');
-        }
-      };
-    }
-
-    function sendCommand(command) {
-      if (isConnected && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify(command));
-      }
-    }
-
-    // Trackpad - Gestion des gestes
-    let lastTouch = { x: 0, y: 0 };
-    let touchStartTime = 0;
-    const SENSITIVITY = 1.5;
-
-    trackpad.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      const touch = e.touches[0];
-      lastTouch.x = touch.clientX;
-      lastTouch.y = touch.clientY;
-      touchStartTime = Date.now();
-
-      // Afficher l'indicateur
-      touchIndicator.style.left = touch.clientX + 'px';
-      touchIndicator.style.top = touch.clientY + 'px';
-      touchIndicator.classList.add('active');
-    });
-
-    trackpad.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      const touch = e.touches[0];
-      
-      // Calculer le déplacement
-      const dx = (touch.clientX - lastTouch.x) * SENSITIVITY;
-      const dy = (touch.clientY - lastTouch.y) * SENSITIVITY;
-      
-      // Envoyer la commande
-      sendCommand({
-        type: 'mouse_move',
-        dx: Math.round(dx),
-        dy: Math.round(dy)
-      });
-      
-      // Mettre à jour la position
-      lastTouch.x = touch.clientX;
-      lastTouch.y = touch.clientY;
-
-      // Déplacer l'indicateur
-      touchIndicator.style.left = touch.clientX + 'px';
-      touchIndicator.style.top = touch.clientY + 'px';
-    });
-
-    trackpad.addEventListener('touchend', (e) => {
-      e.preventDefault();
-      touchIndicator.classList.remove('active');
-
-      // Détecter tap (clic rapide)
-      const touchDuration = Date.now() - touchStartTime;
-      if (touchDuration < 200) {
-        // Tap = clic gauche
-        sendCommand({ type: 'click', button: 'left' });
-        
-        // Vibration feedback
-        if (navigator.vibrate) {
-          navigator.vibrate(10);
-        }
-      }
-    });
-
-    // Boutons de clic
-    btnLeft.addEventListener('click', () => {
-      sendCommand({ type: 'click', button: 'left' });
-      if (navigator.vibrate) navigator.vibrate(10);
-    });
-
-    btnRight.addEventListener('click', () => {
-      sendCommand({ type: 'click', button: 'right' });
-      if (navigator.vibrate) navigator.vibrate(10);
-    });
-
-    // Connexion initiale
-    connectWebSocket();
-
-    // Keepalive ping
-    setInterval(() => {
-      if (isConnected) {
-        sendCommand({ type: 'ping' });
-      }
-    }, 30000);
-  </script>
+  <!-- Scripts (modules ES6) -->
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>
