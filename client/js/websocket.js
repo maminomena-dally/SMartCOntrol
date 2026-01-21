@@ -52,7 +52,7 @@ class WebSocketManager {
    * Gestion de l'ouverture de connexion
    */
   handleOpen() {
-    logger.info('✅ WebSocket connecté');
+    logger.info(' WebSocket connecté');
     this.isConnected = true;
     this.reconnectAttempts = 0;
     
@@ -69,7 +69,7 @@ class WebSocketManager {
    * Gestion de la fermeture de connexion
    */
   handleClose() {
-    logger.warn('❌ WebSocket déconnecté');
+    logger.warn(' WebSocket déconnecté');
     this.isConnected = false;
     
     // Arrêter le ping

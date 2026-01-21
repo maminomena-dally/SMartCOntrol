@@ -67,7 +67,7 @@ export function verifyToken() {
     logger.error('Token manquant dans l\'URL');
     // Attendre un peu avant de rediriger pour que le message soit visible
     setTimeout(() => {
-      alert('❌ Token manquant. Veuillez scanner le QR code à nouveau.');
+      alert(' Token manquant. Veuillez scanner le QR code à nouveau.');
       window.location.href = '/';
     }, 100);
     return false;

@@ -1,6 +1,6 @@
 {
-  "name": "Smart Remote Web",
-  "short_name": "SmartRemote",
+  "name": "Smart COntrol Web",
+  "short_name": "SmartCtrl",
   "description": "Transformez votre smartphone en télécommande PC/TV",
   "start_url": "/remote",
   "display": "fullscreen",

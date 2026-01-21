@@ -20,9 +20,7 @@ class SmartRemoteApp {
     logger.info('Smart Remote Web - Initialisation');
   }
 
-  /**
-   * Initialisation de l'application
-   */
+  /** Initialisation de l'application */
   async init() {
     try {
       // Charger la configuration
@@ -53,20 +51,18 @@ class SmartRemoteApp {
       // Initialiser les boutons
       this.initButtons();
       
-      logger.info('✅ Application initialisée avec succès');
+      logger.info(' Application initialisée avec succès');
       
     } catch (error) {
       logger.error('Erreur lors de l\'initialisation:', error);
       this.ui.showError(
-        '❌ Erreur d\'initialisation',
+        ' Erreur d\'initialisation',
         'Impossible de démarrer l\'application'
       );
     }
   }
 
-  /**
-   * Initialisation WebSocket
-   */
+  /** Initialisation WebSocket */
   initWebSocket() {
     this.ws = new WebSocketManager(
       this.token,
@@ -77,26 +73,20 @@ class SmartRemoteApp {
     this.ws.connect();
   }
 
-  /**
-   * Gestion de la connexion WebSocket
-   */
+  /** Gestion de la connexion WebSocket */
   handleConnect() {
     logger.info('Application connectée au serveur');
     this.ui.setConnectionStatus(true);
-    this.ui.showToast('✅ Connecté au serveur');
+    this.ui.showToast(' Connecté au serveur');
   }
 
-  /**
-   * Gestion de la déconnexion WebSocket
-   */
+  /** Gestion de la déconnexion WebSocket */
   handleDisconnect() {
     logger.warn('Application déconnectée du serveur');
     this.ui.setConnectionStatus(false);
   }
 
-  /**
-   * Initialisation des gestes sur le trackpad
-   */
+  /** Initialisation des gestes sur le trackpad */
   initGestures() {
     const trackpad = document.getElementById('trackpad');
     
@@ -105,7 +95,7 @@ class SmartRemoteApp {
       (dx, dy) => this.handleMouseMove(dx, dy),
       () => this.handleTap(),
       () => this.handleDoubleTap(),
-      (dx, dy) => this.handleScroll(dx, dy)  // ← AJOUTÉ
+      (dx, dy) => this.handleScroll(dx, dy)
     );
     
     // Callbacks pour l'UI
@@ -124,9 +114,7 @@ class SmartRemoteApp {
     logger.info('Gestes initialisés');
   }
 
-  /**
-   * Initialisation des boutons de clic
-   */
+  /** Initialisation des boutons de clic */
   initButtons() {
     const btnLeft = document.getElementById('btn-left');
     const btnRight = document.getElementById('btn-right');
@@ -195,17 +183,13 @@ class SmartRemoteApp {
     }
   }
 
-  /**
-   * Gestion du tap (clic gauche rapide)
-   */
+  /** Gestion du tap (clic gauche rapide) */
   handleTap() {
     logger.log('Tap → Clic gauche');
     this.handleClick('left');
   }
 
-  /**
-   * Gestion du double-tap (double-clic gauche)
-   */
+  /** Gestion du double-tap (double-clic gauche) */
   handleDoubleTap() {
     logger.log('Double tap → Double-clic gauche');
     

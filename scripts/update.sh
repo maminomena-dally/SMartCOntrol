@@ -4,9 +4,9 @@
 
 set -e
 
-echo "=========================================="
+echo ""
 echo "Mise à jour Smart Remote Web"
-echo "=========================================="
+echo ""
 echo ""
 
 # Vérifier qu'on est à la racine
@@ -52,9 +52,9 @@ else
 fi
 
 echo ""
-echo "=========================================="
+echo ""
 echo " Mise à jour terminée !"
-echo "=========================================="
+echo ""
 echo ""
 
 if [ "$SERVICE_WAS_RUNNING" = true ]; then

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "Démarrage Smart Remote Web..."
+echo "Démarrage SmartCTRL..."
 
 cd server
 npm start

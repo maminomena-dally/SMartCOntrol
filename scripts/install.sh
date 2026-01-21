@@ -1,8 +1,6 @@
 #!/bin/bash
 
-echo "========================================"
-echo "Smart Remote Web - Installation"
-echo "========================================"
+echo "SmartCTRL - Installation"
 
 # Vérifier Node.js
 if ! command -v node &> /dev/null; then
@@ -16,8 +14,8 @@ if ! command -v python &> /dev/null; then
     exit 1
 fi
 
-echo "✅ Node.js: $(node --version)"
-echo "✅ Python: $(python --version)"
+echo " Node.js: $(node --version)"
+echo " Python: $(python --version)"
 
 # Installer dépendances Node.js
 echo ""
@@ -28,14 +26,18 @@ cd ..
 
 # Installer dépendances Python
 echo ""
-echo "[2/2] Installation Python..."
-cd python
+echo "[2/3] Installation Python..."
 python -m venv venv
 source venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
 deactivate
-cd ..
+echo "[3/3] Configuration /dev/uinput pour Wayland..."
+read -p "Configurer /dev/uinput maintenant ? (O/n): " -n 1 -r
+echo
+if [[ ! $REPLY =~ ^[Nn]$ ]]; then
+    ./scripts/setup-uinput.sh
+fi
 
 echo ""
 echo "Installation terminée !"

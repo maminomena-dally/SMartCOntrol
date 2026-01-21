@@ -1,11 +1,8 @@
 #!/bin/bash
 
 # Script de désinstallation de Smart Remote Web
-
-echo "=========================================="
 echo "Désinstallation Smart Remote Web"
-echo "=========================================="
-echo ""
+
 
 SERVICE_NAME="smart-remote-web"
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
@@ -30,9 +27,9 @@ if [ -f "$SERVICE_FILE" ]; then
 fi
 
 echo ""
-echo "=========================================="
+echo ""
 echo " Service désinstallé"
-echo "=========================================="
+echo ""
 echo ""
 echo "Le projet est toujours présent dans:"
 echo "  $(pwd)"

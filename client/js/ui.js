@@ -29,7 +29,7 @@ class UI {
       this.elements.statusText.textContent = 'Déconnecté';
       this.elements.statusDot.classList.add('disconnected');
       this.showError(
-        '❌ Connexion perdue',
+        ' Connexion perdue',
         'Impossible de se connecter au serveur'
       );
     }

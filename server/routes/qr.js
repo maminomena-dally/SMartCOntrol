@@ -38,7 +38,7 @@ router.get('/', async (req, res) => {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Smart Remote Web - Pairing</title>
+        <title>SmartCTRL - Pairing</title>
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body {
@@ -139,7 +139,7 @@ router.get('/', async (req, res) => {
       </head>
       <body>
         <div class="container">
-          <h1>Smart Remote Web</h1>
+          <h1>SmartCTRL</h1>
           <p class="subtitle">Transformez votre smartphone en télécommande</p>
           
           <div class="qr-container">

@@ -26,7 +26,7 @@ def run_command(command, description):
     Returns:
         bool: True si succès, False sinon
     """
-    print(f"📦 {description}...")
+    print(f" {description}...")
     try:
         result = subprocess.run(
             command,
@@ -34,37 +34,37 @@ def run_command(command, description):
             capture_output=True,
             text=True
         )
-        print(f"✅ {description} - OK")
+        print(f" {description} - OK")
         return True
     except subprocess.CalledProcessError as e:
-        print(f"❌ {description} - ÉCHEC")
+        print(f" {description} - ÉCHEC")
         print(f"Erreur: {e.stderr}")
         return False
 
 def setup_venv():
     """Crée et configure l'environnement virtuel Python"""
     
-    print_header("🔧 Configuration de l'environnement Python")
+    print_header(" Configuration de l'environnement Python")
     
     # Vérifier Python
-    print("🔍 Vérification de Python...")
+    print(" Vérification de Python...")
     try:
         version = subprocess.check_output(
             [sys.executable, '--version'],
             text=True
         ).strip()
-        print(f"✅ Python trouvé: {version}")
+        print(f" Python trouvé: {version}")
     except Exception as e:
-        print(f"❌ Python non trouvé: {e}")
+        print(f" Python non trouvé: {e}")
         return False
     
     # Vérifier si venv existe déjà
     venv_path = Path('venv')
     if venv_path.exists():
-        print("⚠️  L'environnement virtuel existe déjà")
+        print("  L'environnement virtuel existe déjà")
         response = input("   Voulez-vous le recréer ? (o/N): ").lower()
         if response == 'o':
-            print("🗑️  Suppression de l'ancien venv...")
+            print("  Suppression de l'ancien venv...")
             import shutil
             shutil.rmtree(venv_path)
         else:
@@ -101,7 +101,7 @@ def setup_venv():
         return False
     
     # Vérifier l'installation
-    print("\n🔍 Vérification des packages installés:")
+    print("\n Vérification des packages installés:")
     subprocess.run([str(pip_path), 'list'])
     
     return True
@@ -109,7 +109,7 @@ def setup_venv():
 def test_imports():
     """Test l'importation des modules requis"""
     
-    print_header("🧪 Test des imports Python")
+    print_header(" Test des imports Python")
     
     venv_path = Path('venv')
     if os.name == 'nt':
@@ -122,15 +122,15 @@ import sys
 try:
     from pynput.mouse import Controller as MouseController
     from pynput.keyboard import Controller as KeyboardController
-    print("✅ pynput importé avec succès")
+    print(" pynput importé avec succès")
     
     import pyautogui
-    print("✅ pyautogui importé avec succès")
+    print(" pyautogui importé avec succès")
     
-    print("✅ Tous les modules sont fonctionnels")
+    print(" Tous les modules sont fonctionnels")
     sys.exit(0)
 except ImportError as e:
-    print(f"❌ Erreur d'import: {e}")
+    print(f" Erreur d'import: {e}")
     sys.exit(1)
 """
     
@@ -151,7 +151,7 @@ except ImportError as e:
 def print_instructions():
     """Affiche les instructions finales"""
     
-    print_header("✅ Installation terminée !")
+    print_header(" Installation terminée !")
     
     print("Pour activer l'environnement virtuel:\n")
     
@@ -170,22 +170,22 @@ def print_instructions():
 def main():
     """Point d'entrée principal"""
     
-    print_header("🎮 Smart Remote Web - Installation Python")
+    print_header(" SmartCTRL - Installation Python")
     
     # Vérifier qu'on est dans le bon dossier
     if not Path('requirements.txt').exists():
-        print("❌ Erreur: requirements.txt non trouvé")
-        print("   Assurez-vous d'être dans le dossier 'python/'")
+        print(" Erreur: requirements.txt non trouvé")
+        print("   Assurez-vous d'être dans le bon dossier")
         sys.exit(1)
     
     # Setup venv
     if not setup_venv():
-        print("\n❌ Échec de l'installation")
+        print("\n Échec de l'installation")
         sys.exit(1)
     
     # Test imports
     if not test_imports():
-        print("\n⚠️  Installation réussie mais les tests ont échoué")
+        print("\n  Installation réussie mais les tests ont échoué")
         print("   Vérifiez les dépendances système (xdotool, etc.)")
     
     # Instructions finales

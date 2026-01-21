@@ -4,10 +4,7 @@
 
 set -e
 
-echo "=========================================="
-echo "Installation du service Smart Remote Web"
-echo "=========================================="
-echo ""
+echo "Installation du service SmartCTRL"
 
 # Vérifier qu'on est à la racine du projet
 if [ ! -f "server/server.js" ]; then
@@ -28,7 +25,7 @@ echo "Création du fichier service systemd..."
 
 sudo tee "$SERVICE_FILE" > /dev/null <<EOF
 [Unit]
-Description=Smart Remote Web - Télécommande universelle
+Description=SmartCTRL - Télécommande universelle
 After=network.target
 
 [Service]
@@ -61,9 +58,9 @@ echo " Activation du service au démarrage..."
 sudo systemctl enable "$SERVICE_NAME"
 
 echo ""
-echo "=========================================="
+echo ""
 echo "Installation terminée !"
-echo "=========================================="
+echo ""
 echo ""
 echo "Commandes disponibles:"
 echo ""
