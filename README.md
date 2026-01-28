@@ -93,14 +93,16 @@ smart-remote-web/
 │   └── service-worker.js  # Cache offline
 │
 ├── python/                # Daemon Python
-│   ├── venv/              # Environnement virtuel
+│   |
 │   ├── input_daemon.py    # Contrôle système
 │   └── requirements.txt
 │
 └── scripts/               # Scripts utilitaires
-    ├── install.sh
-    ├── start.sh
-    └── stop.sh
+|    ├── install.sh
+|    ├── start.sh
+|
+|────── venv/              # Environnement virtuel
+    
 ```
 
 ## 🎯 Utilisation
