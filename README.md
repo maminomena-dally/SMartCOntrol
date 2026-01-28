@@ -214,13 +214,15 @@ python input_daemon.py
 ### Phase 1 (Actuelle)
 - [x] Trackpad basique
 - [x] Clics gauche/droit
+- [x] Clavier virtuel
+- [x] Support X11 + Wayland
+- [x] Contrôle direct kernel
 - [x] WebSocket sécurisé
 - [x] Architecture modulaire
 
 ### Phase 2 (Prochaine)
 - [ ] Scroll vertical/horizontal
 - [ ] Gestures avancées (pinch, rotate)
-- [ ] Clavier virtuel complet
 - [ ] Paramètres personnalisables
 
 ### Phase 3
@@ -228,6 +230,7 @@ python input_daemon.py
 - [ ] Profils personnalisés
 - [ ] Multi-appareils
 - [ ] Mode présentation
+- [ ] Support macOS, Windows et Android TV
 
 ## 🤝 Contribution
 
@@ -245,7 +248,7 @@ Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
 
 ## 👥 Auteurs
 
-- **Votre Nom** - *Développement initial*
+- **MAMINOMENJANAHARY Dalida** - *Développement initial*
 
 ## 🙏 Remerciements
 
@@ -255,5 +258,3 @@ Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
 - Tous les contributeurs
 
 ---
-
-**Made with ❤️ for Arch Linux users**
