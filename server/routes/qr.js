@@ -159,14 +159,7 @@ router.get('/', async (req, res) => {
               <span class="info-label">Adresse locale:</span>
               <span class="info-value">${localIP}:${config.server.port}</span>
             </div>
-            <div class="info-item">
-              <span class="info-label">URL complète:</span>
-              <span class="info-value">${remoteURL.substring(0, 40)}...</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Session Token:</span>
-              <span class="info-value">${config.security.sessionToken.substring(0, 16)}...</span>
-            </div>
+            
           </div>
         </div>
       </body>
