@@ -16,27 +16,26 @@ Transformez votre smartphone en télécommande universelle pour PC et Smart TV v
 ## 🏗️ Architecture
 
 ```
-Client (Smartphone)          Serveur (PC/TV)
-┌─────────────────┐          ┌──────────────────┐
-│  HTML + CSS     │          │   Node.js        │
-│  JavaScript     │◄────────►│   Express        │
-│  (Gestures)     │ WebSocket│   WebSocket      │
-└─────────────────┘          └──────────────────┘
-                                      │
-                                      ▼
-                              ┌──────────────────┐
-                              │   Python         │
-                              │   (pynput)       │
-                              │   Contrôle OS    │
-                              └──────────────────┘
+Client (Smartphone)              Serveur (PC) - un seul processus Python
+┌─────────────────┐              ┌────────────────────────────────────┐
+│  HTML + CSS     │              │  aiohttp : HTTP + WebSocket + QR   │
+│  JavaScript     │◄────────────►│                │                   │
+│  (Gestures)     │  WebSocket   │                ▼                   │
+└─────────────────┘              │  Backend d'entrée selon l'OS :     │
+                                 │   • Linux   : uinput (X11+Wayland) │
+                                 │   • Windows : pynput (SendInput)   │
+                                 │   • macOS   : pynput (Quartz)      │
+                                 └────────────────────────────────────┘
 ```
+
+> L'ancien serveur Node.js (`server/`) fonctionne toujours : il lance
+> `python/input_daemon.py`, qui utilise les mêmes backends.
 
 ## 📋 Prérequis
 
-- **Node.js** 20.x ou supérieur
-- **Python** 3.10 ou supérieur
-- **Arch Linux** (ou autre distro Linux compatible)
-- Smartphone avec navigateur moderne
+- **Python** 3.10 ou supérieur (inutile si vous utilisez l'exécutable)
+- **Linux**, **Windows** ou **macOS**
+- Smartphone avec navigateur moderne, sur le même réseau que le PC (Internet non requis)
 
 ## 🚀 Installation
 
@@ -49,20 +48,47 @@ cd smart-remote-web
 
 ### 2. Installer les dépendances
 
+**Linux / macOS**
+
 ```bash
 ./scripts/install.sh
 ```
 
-Le script installe automatiquement :
-- Les packages Node.js (Express, WebSocket, QRCode)
-- L'environnement virtuel Python
-- Les dépendances Python (pynput, pyautogui)
+**Windows (PowerShell)**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+Le script crée l'environnement virtuel `python/venv` et installe
+aiohttp, segno, pynput (et evdev sous Linux). Sous Linux, il propose aussi
+de configurer `/dev/uinput` (requis sous Wayland).
 
 ### 3. Démarrer le serveur
 
 ```bash
-./scripts/start.sh
+./scripts/start.sh                                            # Linux / macOS
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
 ```
+
+Variables d'environnement utiles : `PORT` (défaut 5000), `HOST`,
+`LOG_LEVEL` (`debug`, `info`...), `SMARTCTRL_BACKEND` (`auto`, `uinput`, `pynput`),
+`SMARTCTRL_TOKEN` (token fixe au lieu d'un token aléatoire à chaque démarrage).
+
+> **Windows** : autorisez Python dans le pare-feu au premier lancement
+> (réseau privé). Pour contrôler une application lancée en administrateur,
+> SmartCTRL doit aussi être lancé en administrateur.
+
+### Créer un exécutable autonome
+
+```bash
+cd python
+venv/bin/pip install pyinstaller        # Windows : venv\Scripts\pip install pyinstaller
+venv/bin/python build.py                # Windows : venv\Scripts\python build.py
+```
+
+Résultat : `python/dist/smartctrl` (ou `smartctrl.exe`), à distribuer tel quel.
+L'exécutable doit être construit sur chaque OS cible.
 
 ### 4. Scanner le QR code
 
@@ -76,14 +102,20 @@ Le script installe automatiquement :
 ```
 smart-remote-web/
 │
-├── server/                 # Serveur Node.js
-│   ├── server.js          # Point d'entrée
-│   ├── config/            # Configuration
-│   ├── controllers/       # Logique métier
-│   ├── routes/            # Routes HTTP
-│   ├── middlewares/       # Auth, logs
-│   ├── websocket/         # Gestionnaire WebSocket
-│   └── utils/             # Utilitaires
+├── python/                # Serveur Python (principal)
+│   ├── smartctrl/
+│   │   ├── __main__.py    # Point d'entrée (python -m smartctrl)
+│   │   ├── server.py      # HTTP + WebSocket + QR code
+│   │   ├── config.py      # Configuration
+│   │   ├── pages.py       # Pages HTML (QR, erreurs)
+│   │   ├── network.py     # Détection IP locale
+│   │   └── backends/      # Contrôle souris/clavier par OS
+│   │       ├── uinput_backend.py   # Linux (X11 + Wayland)
+│   │       └── pynput_backend.py   # Windows, macOS, Linux X11
+│   ├── input_daemon.py    # Mode stdin (utilisé par l'ancien serveur Node)
+│   ├── build.py           # Construction de l'exécutable (PyInstaller)
+│   ├── requirements.txt
+│   └── venv/              # Environnement virtuel
 │
 ├── client/                # Client web (smartphone)
 │   ├── index.html
@@ -92,17 +124,13 @@ smart-remote-web/
 │   ├── manifest.json      # PWA
 │   └── service-worker.js  # Cache offline
 │
-├── python/                # Daemon Python
-│   |
-│   ├── input_daemon.py    # Contrôle système
-│   └── requirements.txt
+├── server/                # Ancien serveur Node.js (optionnel)
 │
 └── scripts/               # Scripts utilitaires
-|    ├── install.sh
-|    ├── start.sh
-|
-|────── venv/              # Environnement virtuel
-    
+    ├── install.sh / install.ps1
+    ├── start.sh / start.ps1
+    ├── setup-uinput.sh    # Linux : accès /dev/uinput
+    └── install-service.sh # Linux : service systemd
 ```
 
 ## 🎯 Utilisation
@@ -161,11 +189,11 @@ echo '{"type":"mouse_move","dx":10,"dy":10}' | python input_daemon.py
 
 | Composant | Technologie | Version |
 |-----------|-------------|---------|
-| **Serveur** | Node.js + Express | 22.x / 4.18.x |
-| **WebSocket** | ws | 8.16.x |
-| **QR Code** | qrcode | 1.5.x |
+| **Serveur** | Python + aiohttp (HTTP + WebSocket) | 3.10+ / 3.9+ |
+| **QR Code** | segno | 1.6+ |
 | **Client** | Vanilla JavaScript (ES6+) | - |
-| **Contrôle système** | Python + pynput | 3.10+ / 1.7.x |
+| **Contrôle système** | evdev/uinput (Linux), pynput (Windows/macOS) | 1.6+ / 1.7+ |
+| **Exécutable** | PyInstaller | 6.x |
 | **Styles** | CSS3 (Variables CSS) | - |
 
 ## 🐛 Dépannage
