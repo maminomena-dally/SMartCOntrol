@@ -120,13 +120,15 @@ def test_imports():
     test_script = """
 import sys
 try:
-    from pynput.mouse import Controller as MouseController
-    from pynput.keyboard import Controller as KeyboardController
-    print(" pynput importé avec succès")
-    
-    import pyautogui
-    print(" pyautogui importé avec succès")
-    
+    import aiohttp
+    import segno
+    print(" aiohttp et segno importés avec succès")
+
+    from smartctrl.backends import create_backend
+    backend = create_backend()
+    print(f" Backend de contrôle: {backend.name}")
+    backend.close()
+
     print(" Tous les modules sont fonctionnels")
     sys.exit(0)
 except ImportError as e:
@@ -164,8 +166,7 @@ def print_instructions():
     print("  python input_daemon.py\n")
     
     print("Pour démarrer le serveur complet:")
-    print("  cd ../scripts")
-    print("  ./start.sh\n")
+    print("  python -m smartctrl\n")
 
 def main():
     """Point d'entrée principal"""

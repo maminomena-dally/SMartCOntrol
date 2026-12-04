@@ -1,0 +1,246 @@
+"""
+SmartCTRL - Serveur principal (HTTP + WebSocket)
+Remplace le serveur Node.js + daemon Python par un seul processus
+"""
+
+import asyncio
+import json
+import logging
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import segno
+from aiohttp import WSMsgType, web
+
+from smartctrl import __version__, config, pages
+from smartctrl.backends import create_backend
+from smartctrl.network import get_local_ip
+
+logger = logging.getLogger('smartctrl.server')
+
+BACKEND_KEY = web.AppKey('backend', object)
+EXECUTOR_KEY = web.AppKey('executor', ThreadPoolExecutor)
+STARTED_AT_KEY = web.AppKey('started_at', float)
+
+INPUT_COMMANDS = {
+    'mouse_move', 'click', 'double_click', 'scroll', 'keyboard_type', 'keyboard_press',
+}
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def check_token(token):
+    """Retourne None si le token est valide, sinon la raison du refus"""
+    if not token:
+        return 'Token manquant'
+    if token != config.SESSION_TOKEN:
+        return 'Token invalide'
+    return None
+
+
+def remote_url():
+    return f'http://{get_local_ip()}:{config.PORT}/remote?token={config.SESSION_TOKEN}'
+
+
+# ---------------------------------------------------------------------------
+# Routes HTTP
+# ---------------------------------------------------------------------------
+
+async def index(request):
+    """Racine : WebSocket si demandé (le client se connecte sur /), sinon QR code"""
+    if request.headers.get('Upgrade', '').lower() == 'websocket':
+        return await websocket_handler(request)
+    return await qr(request)
+
+
+async def qr(request):
+    url = remote_url()
+    logger.info(f"Génération QR code pour: {url.split('?')[0]}")
+    qr_data_uri = segno.make(url, error='m').png_data_uri(scale=10, border=2)
+    html = pages.qr_page(qr_data_uri, f'{get_local_ip()}:{config.PORT}')
+    return web.Response(text=html, content_type='text/html')
+
+
+async def remote(request):
+    reason = check_token(request.query.get('token'))
+    if reason == 'Token manquant':
+        logger.warning("Tentative d'accès sans token")
+        html = pages.message_page(
+            'Accès refusé', 'Accès refusé',
+            'Token manquant. Veuillez scanner le QR code.',
+        )
+        return web.Response(status=401, text=html, content_type='text/html')
+    if reason:
+        logger.warning('Token invalide')
+        html = pages.message_page(
+            'Token invalide', 'Token invalide',
+            "Ce token n'est plus valide.<br>Veuillez scanner à nouveau le QR code.",
+            background=pages.RED,
+        )
+        return web.Response(status=403, text=html, content_type='text/html')
+
+    logger.info("Accès à l'interface de contrôle")
+    return web.FileResponse(config.CLIENT_DIR / 'index.html')
+
+
+async def api_info(request):
+    if check_token(request.query.get('token')):
+        return web.json_response({'error': 'unauthorized'}, status=401)
+    return web.json_response({
+        'status': 'online',
+        'version': __version__,
+        'backend': request.app[BACKEND_KEY].name,
+        'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+    })
+
+
+async def api_health(request):
+    return web.json_response({
+        'status': 'ok',
+        'uptime': time.monotonic() - request.app[STARTED_AT_KEY],
+    })
+
+
+# ---------------------------------------------------------------------------
+# WebSocket
+# ---------------------------------------------------------------------------
+
+async def websocket_handler(request):
+    ws = web.WebSocketResponse(heartbeat=30)
+    await ws.prepare(request)
+
+    reason = check_token(request.query.get('token'))
+    if reason:
+        logger.warning(f'Connexion refusée: {reason}')
+        await ws.close(code=1008, message=reason.encode())
+        return ws
+
+    logger.info('Client connecté via WebSocket')
+    backend = request.app[BACKEND_KEY]
+    executor = request.app[EXECUTOR_KEY]
+    loop = asyncio.get_running_loop()
+
+    await ws.send_json({
+        'type': 'connected',
+        'message': 'Connexion établie avec succès',
+        'timestamp': now_ms(),
+    })
+
+    async for msg in ws:
+        if msg.type != WSMsgType.TEXT:
+            continue
+
+        try:
+            command = json.loads(msg.data)
+            if not isinstance(command, dict):
+                raise ValueError('Commande invalide')
+        except ValueError as err:
+            logger.error(f'Erreur traitement message: {err}')
+            await ws.send_json({'type': 'error', 'message': str(err)})
+            continue
+
+        cmd_type = command.get('type')
+        if cmd_type in INPUT_COMMANDS:
+            # Un seul thread : les commandes restent dans l'ordre sans bloquer la boucle
+            loop.run_in_executor(executor, backend.handle_command, command)
+        elif cmd_type == 'ping':
+            await ws.send_json({'type': 'pong', 'timestamp': now_ms()})
+        else:
+            logger.warning(f'Commande inconnue: {cmd_type}')
+            await ws.send_json({'type': 'error', 'message': f'Commande inconnue: {cmd_type}'})
+
+    logger.info('Client déconnecté')
+    return ws
+
+
+# ---------------------------------------------------------------------------
+# Application
+# ---------------------------------------------------------------------------
+
+def static_file(path):
+    async def handler(request):
+        return web.FileResponse(path)
+    return handler
+
+
+@web.middleware
+async def not_found_middleware(request, handler):
+    try:
+        return await handler(request)
+    except web.HTTPNotFound:
+        html = pages.message_page('404 - Page non trouvée', '404', 'Page non trouvée', with_button=False)
+        return web.Response(status=404, text=html, content_type='text/html')
+
+
+def create_app(backend):
+    app = web.Application(middlewares=[not_found_middleware])
+    app[BACKEND_KEY] = backend
+    app[EXECUTOR_KEY] = ThreadPoolExecutor(max_workers=1, thread_name_prefix='input')
+    app[STARTED_AT_KEY] = time.monotonic()
+
+    # Routes (AVANT les fichiers statiques)
+    app.router.add_get('/', index)
+    app.router.add_get('/qr', qr)
+    app.router.add_get('/ws', websocket_handler)
+    app.router.add_get('/remote', remote)
+    app.router.add_get('/api/info', api_info)
+    app.router.add_get('/api/health', api_health)
+
+    # Fichiers statiques du client
+    app.router.add_static('/css', config.CLIENT_DIR / 'css')
+    app.router.add_static('/js', config.CLIENT_DIR / 'js')
+    for filename in ('index.html', 'manifest.json', 'service-worker.js'):
+        app.router.add_get(f'/{filename}', static_file(config.CLIENT_DIR / filename))
+
+    async def on_cleanup(app):
+        app[EXECUTOR_KEY].shutdown(wait=True)
+        app[BACKEND_KEY].close()
+        logger.info('Serveur arrêté proprement')
+
+    app.on_cleanup.append(on_cleanup)
+    return app
+
+
+def setup_logging():
+    # Windows : une sortie redirigée (fichier, service) est en cp1252 par défaut
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    logging.basicConfig(
+        level=getattr(logging, config.LOG_LEVEL, logging.INFO),
+        format='[%(asctime)s] [%(levelname)s] [%(name)s] %(message)s',
+        datefmt='%H:%M:%S',
+        stream=sys.stdout,
+    )
+
+
+def main():
+    setup_logging()
+
+    logger.info('=' * 50)
+    logger.info(f'🚀 SMARTCTRL v{__version__}')
+    logger.info('=' * 50)
+
+    if not (config.CLIENT_DIR / 'index.html').exists():
+        logger.error(f'Client web introuvable: {config.CLIENT_DIR}')
+        sys.exit(1)
+
+    try:
+        backend = create_backend(config.BACKEND)
+    except Exception as err:
+        logger.error(f'Impossible d\'initialiser le contrôle souris/clavier: {err}')
+        sys.exit(1)
+
+    local_ip = get_local_ip()
+    logger.info(f'Système: {sys.platform} | Backend: {backend.name}')
+    logger.info(f'IP locale: {local_ip} | Port: {config.PORT}')
+    logger.info(f'Token: {config.SESSION_TOKEN[:16]}...')
+    logger.info(f'📱 Ouvrez http://{local_ip}:{config.PORT} sur ce PC puis scannez le QR code')
+
+    # Pas de journal d'accès aiohttp : il écrirait le token (?token=...) en clair
+    web.run_app(create_app(backend), host=config.HOST, port=config.PORT, print=None, access_log=None)
+
+
+if __name__ == '__main__':
+    main()
