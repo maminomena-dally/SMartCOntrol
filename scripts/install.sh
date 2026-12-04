@@ -2,37 +2,26 @@
 
 echo "SmartCTRL - Installation"
 
-# Vérifier Node.js
-if ! command -v node &> /dev/null; then
-    echo "Node.js non installé"
-    exit 1
-fi
-
 # Vérifier Python
-if ! command -v python &> /dev/null; then
+if command -v python3 &> /dev/null; then
+    PYTHON=python3
+elif command -v python &> /dev/null; then
+    PYTHON=python
+else
     echo "Python non installé"
     exit 1
 fi
 
-echo " Node.js: $(node --version)"
-echo " Python: $(python --version)"
-
-# Installer dépendances Node.js
-echo ""
-echo "[1/2] Installation Node.js..."
-cd server
-npm install
-cd ..
+echo " Python: $($PYTHON --version)"
 
 # Installer dépendances Python
 echo ""
-echo "[2/3] Installation Python..."
-python -m venv venv
-source venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
-deactivate
-echo "[3/3] Configuration /dev/uinput pour Wayland..."
+echo "[1/2] Installation Python..."
+$PYTHON -m venv python/venv
+python/venv/bin/pip install --upgrade pip
+python/venv/bin/pip install -r python/requirements.txt || { echo "Echec de l'installation des dépendances"; exit 1; }
+
+echo "[2/2] Configuration /dev/uinput pour Wayland..."
 read -p "Configurer /dev/uinput maintenant ? (O/n): " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Nn]$ ]]; then
@@ -41,5 +30,4 @@ fi
 
 echo ""
 echo "Installation terminée !"
-echo ""
-echo "Pour démarrer: ./scripts/start.sh"
+echo "Démarrer avec: ./scripts/start.sh"
