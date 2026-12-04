@@ -14,10 +14,24 @@ fi
 
 echo " Python: $($PYTHON --version)"
 
+if ! $PYTHON -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+    echo "SmartCTRL nécessite Python 3.10 ou plus récent."
+    echo "Mettez à jour votre distribution ou installez une version récente de Python."
+    exit 1
+fi
+
 # Installer dépendances Python
 echo ""
 echo "[1/2] Installation Python..."
-$PYTHON -m venv python/venv
+if ! $PYTHON -m venv python/venv; then
+    rm -rf python/venv
+    echo ""
+    echo "Impossible de créer l'environnement Python (module venv manquant)."
+    echo "  Debian / Ubuntu : sudo apt install python3-venv"
+    echo "  Fedora          : sudo dnf install python3"
+    echo "Puis relancez ./scripts/install.sh"
+    exit 1
+fi
 python/venv/bin/pip install --upgrade pip
 python/venv/bin/pip install -r python/requirements.txt || { echo "Echec de l'installation des dépendances"; exit 1; }
 
