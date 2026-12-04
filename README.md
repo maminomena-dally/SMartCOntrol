@@ -37,7 +37,23 @@ Client (Smartphone)              Serveur (PC) - un seul processus Python
 - **Linux**, **Windows** ou **macOS**
 - Smartphone avec navigateur moderne, sur le même réseau que le PC (Internet non requis)
 
-## 🚀 Installation
+## 📥 Télécharger (Windows)
+
+1. Téléchargez `SmartCTRL-Setup-x.y.z.exe` depuis la
+   [dernière release](https://github.com/maminomena-dally/SMartCOntrol/releases/latest)
+2. Lancez-le et suivez l'installation (rien d'autre à installer : Python est inclus)
+3. La page du QR code s'ouvre : scannez-la avec votre téléphone, connecté au même Wi-Fi
+
+> Windows 10 ou 11 (64 bits). Si Windows affiche « Windows a protégé votre ordinateur »,
+> cliquez sur **Informations complémentaires** puis **Exécuter quand même**
+> (l'installateur n'est pas encore signé).
+
+SmartCTRL tourne ensuite dans la zone de notification (icône violette) : clic droit
+pour afficher le QR code ou quitter. L'installateur configure le pare-feu (réseau local
+uniquement) et lance SmartCTRL en administrateur sans fenêtre UAC, pour pouvoir
+contrôler aussi les applications lancées en administrateur.
+
+## 🚀 Installation (développement)
 
 ### 1. Cloner le projet
 
@@ -88,7 +104,27 @@ venv/bin/python build.py                # Windows : venv\Scripts\python build.py
 ```
 
 Résultat : `python/dist/smartctrl` (ou `smartctrl.exe`), à distribuer tel quel.
-L'exécutable doit être construit sur chaque OS cible.
+L'exécutable doit être construit sur chaque OS cible. Sous Windows, c'est
+l'application de bureau (zone de notification, logs dans `%LOCALAPPDATA%\SmartCTRL`).
+
+**Installateur Windows** (nécessite [Inno Setup 6](https://jrsoftware.org/isdl.php)) :
+
+```powershell
+venv\Scripts\python build.py --installer   # → python/dist/SmartCTRL-Setup-<version>.exe
+```
+
+### Publier une version
+
+1. Mettez à jour `__version__` dans `python/smartctrl/__init__.py`
+2. Créez et poussez le tag correspondant :
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+GitHub Actions construit l'installateur sur une machine Windows vierge et publie
+la release ([.github/workflows/release.yml](.github/workflows/release.yml)).
 
 ### 4. Scanner le QR code
 
