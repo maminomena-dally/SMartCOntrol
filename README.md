@@ -76,9 +76,12 @@ cd smart-remote-web
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
-Le script crée l'environnement virtuel `python/venv` et installe
-aiohttp, segno, pynput (et evdev sous Linux). Sous Linux, il propose aussi
-de configurer `/dev/uinput` (requis sous Wayland).
+Le script crée l'environnement virtuel `python/venv` et installe aiohttp, segno
+et pynput (Windows/macOS). Sous Linux, aucune dépendance à compiler : le contrôle
+passe directement par `/dev/uinput` (X11 et Wayland), que le script propose de
+configurer.
+
+> **Debian / Ubuntu** : installez d'abord `sudo apt install python3-venv`.
 
 ### 3. Démarrer le serveur
 
@@ -228,7 +231,7 @@ echo '{"type":"mouse_move","dx":10,"dy":10}' | python input_daemon.py
 | **Serveur** | Python + aiohttp (HTTP + WebSocket) | 3.10+ / 3.9+ |
 | **QR Code** | segno | 1.6+ |
 | **Client** | Vanilla JavaScript (ES6+) | - |
-| **Contrôle système** | evdev/uinput (Linux), pynput (Windows/macOS) | 1.6+ / 1.7+ |
+| **Contrôle système** | /dev/uinput en Python pur (Linux), pynput (Windows/macOS) | - / 1.7+ |
 | **Exécutable** | PyInstaller | 6.x |
 | **Styles** | CSS3 (Variables CSS) | - |
 
