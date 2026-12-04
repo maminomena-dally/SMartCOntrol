@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 import { logger, buildWebSocketURL } from './utils.js';
 
 class WebSocketManager {
-  constructor(token, onConnect, onDisconnect, onWarning) {
+  constructor(token, onConnect, onDisconnect, onWarning, onFatal) {
     this.token = token;
     this.wsUrl = buildWebSocketURL(token);
     this.ws = null;
@@ -19,6 +19,7 @@ class WebSocketManager {
     this.onConnect = onConnect;
     this.onDisconnect = onDisconnect;
     this.onWarning = onWarning;
+    this.onFatal = onFatal;
     
     logger.info('WebSocketManager initialisé');
     logger.log('URL:', this.wsUrl);
@@ -39,7 +40,7 @@ class WebSocketManager {
       this.ws = new WebSocket(this.wsUrl);
       
       this.ws.onopen = () => this.handleOpen();
-      this.ws.onclose = () => this.handleClose();
+      this.ws.onclose = (event) => this.handleClose(event);
       this.ws.onerror = (error) => this.handleError(error);
       this.ws.onmessage = (event) => this.handleMessage(event);
       
@@ -69,7 +70,7 @@ class WebSocketManager {
   /**
    * Gestion de la fermeture de connexion
    */
-  handleClose() {
+  handleClose(event) {
     logger.warn(' WebSocket déconnecté');
     this.isConnected = false;
     
@@ -79,6 +80,18 @@ class WebSocketManager {
     // Callback
     if (this.onDisconnect) {
       this.onDisconnect();
+    }
+    
+    // Token refusé (1008) : inutile de réessayer, il faut rescanner le QR code
+    if (event && event.code === 1008) {
+      logger.error('Connexion refusée par le serveur:', event.reason);
+      if (this.onFatal) {
+        this.onFatal(
+          'Session expirée',
+          'Le serveur a redémarré. Scannez à nouveau le QR code affiché sur le PC.'
+        );
+      }
+      return;
     }
     
     // Tentative de reconnexion
@@ -178,6 +191,9 @@ class WebSocketManager {
   attemptReconnect() {
     if (this.reconnectAttempts >= CONFIG.websocket.reconnectAttempts) {
       logger.error('Nombre maximum de tentatives de reconnexion atteint');
+      if (this.onFatal) {
+        this.onFatal('Connexion perdue', 'Impossible de se connecter au serveur');
+      }
       return;
     }
 
@@ -205,6 +221,8 @@ class WebSocketManager {
     }
     
     if (this.ws) {
+      // Fermeture volontaire : ne pas déclencher de reconnexion
+      this.ws.onclose = null;
       this.ws.close();
       this.ws = null;
     }

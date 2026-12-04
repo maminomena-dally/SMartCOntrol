@@ -68,7 +68,8 @@ class SmartRemoteApp {
       this.token,
       () => this.handleConnect(),
       () => this.handleDisconnect(),
-      (message) => this.ui.showToast(message, 6000)
+      (message) => this.ui.showToast(message, 6000),
+      (title, message) => this.ui.showError(title, message)
     );
     
     this.ws.connect();
