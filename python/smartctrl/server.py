@@ -79,15 +79,15 @@ async def remote(request):
         logger.warning("Tentative d'accès sans token")
         html = pages.message_page(
             'Accès refusé', 'Accès refusé',
-            'Token manquant. Veuillez scanner le QR code.',
+            'Scannez le QR code affiché sur le PC pour vous connecter.',
         )
         return web.Response(status=401, text=html, content_type='text/html')
     if reason:
         logger.warning('Token invalide')
         html = pages.message_page(
-            'Token invalide', 'Token invalide',
-            "Ce token n'est plus valide.<br>Veuillez scanner à nouveau le QR code.",
-            background=pages.RED,
+            'Lien expiré', 'Lien expiré',
+            "Ce lien n'est plus valide. Scannez à nouveau le QR code affiché sur le PC.",
+            tone='error',
         )
         return web.Response(status=403, text=html, content_type='text/html')
 
