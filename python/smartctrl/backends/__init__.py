@@ -1,35 +1,33 @@
 """
 Sélection du backend de contrôle selon l'OS
 
-- Linux   : uinput (noyau, X11 + Wayland), repli sur pynput (X11 uniquement)
+- Linux   : uinput (noyau, X11 + Wayland, sans dépendance à compiler)
 - Windows : pynput (SendInput)
 - macOS   : pynput (Quartz)
+
+Sous Linux, pynput n'est pas installé par défaut (il impose evdev, à compiler) :
+il reste utilisable avec SMARTCTRL_BACKEND=pynput s'il est installé à la main.
 """
 
-import logging
 import sys
 
-logger = logging.getLogger('smartctrl.input')
+UINPUT_HELP = (
+    "Impossible d'accéder à /dev/uinput ({err}).\n"
+    "Lancez ./scripts/setup-uinput.sh, puis déconnectez-vous et reconnectez-vous."
+)
 
 
 def create_backend(name='auto'):
     """Crée le backend demandé, ou le plus adapté à l'OS si name == 'auto'"""
-    auto = name == 'auto'
-    if auto:
+    if name == 'auto':
         name = 'uinput' if sys.platform.startswith('linux') else 'pynput'
 
     if name == 'uinput':
+        from .uinput_backend import UInputBackend
         try:
-            from .uinput_backend import UInputBackend
             return UInputBackend()
-        except (ImportError, OSError) as err:
-            if not auto:
-                raise
-            logger.warning(f"uinput indisponible ({err})")
-            if isinstance(err, PermissionError):
-                logger.warning("Lancez ./scripts/setup-uinput.sh pour l'activer (requis sous Wayland)")
-            logger.warning("Repli sur pynput (fonctionne uniquement sous X11)")
-            name = 'pynput'
+        except OSError as err:
+            raise RuntimeError(UINPUT_HELP.format(err=err.strerror or err)) from err
 
     if name == 'pynput':
         from .pynput_backend import PynputBackend

@@ -1,7 +1,8 @@
 aiohttp>=3.9,<4
 segno>=1.6
-pynput>=1.7
-evdev>=1.6; sys_platform == "linux"
+# Windows / macOS. Sous Linux, le contrôle passe par /dev/uinput (pur Python) :
+# pynput y imposerait evdev, à compiler (gcc + en-têtes), absent de beaucoup de distributions
+pynput>=1.7; sys_platform != "linux"
 
 # Application de bureau (icône dans la zone de notification)
 pystray>=0.19; sys_platform == "win32"

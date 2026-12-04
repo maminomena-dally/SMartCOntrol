@@ -6,9 +6,9 @@ Utilise /dev/uinput pour fonctionner sur X11 ET Wayland
 import logging
 import time
 
-from evdev import UInput, ecodes as e
-
+from . import linux_input as e
 from .base import InputBackend
+from .linux_input import KEYBOARD_KEYS, VirtualDevice
 
 logger = logging.getLogger('smartctrl.input')
 
@@ -94,17 +94,15 @@ class UInputBackend(InputBackend):
 
     def __init__(self):
         # Dispositif souris virtuel
-        self.mouse = UInput({
-            e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL],
-            e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE],
-        }, name='smart-remote-mouse')
+        self.mouse = VirtualDevice(
+            'smart-remote-mouse',
+            keys=[e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE],
+            rels=[e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL],
+        )
 
-        # Dispositif clavier virtuel (toutes les touches)
-        keyboard_keys = list(range(e.KEY_ESC, e.KEY_KPDOT + 1))
+        # Dispositif clavier virtuel (bloc principal + flèches et navigation)
         try:
-            self.keyboard = UInput({
-                e.EV_KEY: keyboard_keys,
-            }, name='smart-remote-keyboard')
+            self.keyboard = VirtualDevice('smart-remote-keyboard', keys=KEYBOARD_KEYS)
         except Exception:
             self.mouse.close()
             raise
