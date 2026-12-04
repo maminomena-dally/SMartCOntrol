@@ -6,6 +6,8 @@ du clavier (AZERTY, QWERTY...) sont gérés correctement.
 """
 
 import logging
+import sys
+import time
 
 from pynput.keyboard import Controller as KeyboardController, Key
 from pynput.mouse import Button, Controller as MouseController
@@ -13,6 +15,24 @@ from pynput.mouse import Button, Controller as MouseController
 from .base import InputBackend
 
 logger = logging.getLogger('smartctrl.input')
+
+if sys.platform == 'win32':
+    import ctypes
+    from ctypes import wintypes
+
+    _user32 = ctypes.WinDLL('user32', use_last_error=True)
+    _user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
+    _user32.SetCursorPos.restype = wintypes.BOOL
+    _user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+
+    # Bornes de l'écran virtuel (tous les moniteurs)
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN = 76, 77, 78, 79
+
+BLOCKED_MESSAGE = (
+    "Windows bloque le contrôle : une fenêtre lancée en administrateur est au premier plan. "
+    "Fermez-la sur le PC, ou lancez SmartCTRL en administrateur."
+)
+BLOCKED_WARNING_INTERVAL = 5  # secondes entre deux avertissements
 
 BUTTONS = {
     'left': Button.left,
@@ -48,11 +68,43 @@ class PynputBackend(InputBackend):
     def __init__(self):
         self.mouse = MouseController()
         self.keyboard = KeyboardController()
+        self._last_blocked_warning = 0
         logger.info("Backend pynput initialisé")
 
     def mouse_move(self, dx, dy):
-        self.mouse.move(dx, dy)
+        if sys.platform != 'win32':
+            self.mouse.move(dx, dy)
+            logger.debug(f"Souris déplacée: ({dx}, {dy})")
+            return None
+
+        x, y = self.mouse.position
+        target = (x + dx, y + dy)
+        moved = _user32.SetCursorPos(*target) and self.mouse.position != (x, y)
+
+        # Le curseur n'a pas bougé alors que la cible est dans l'écran :
+        # Windows (UIPI) bloque l'injection vers une fenêtre administrateur
+        if not moved and (dx or dy) and self._on_screen(*target):
+            return self._blocked()
+
         logger.debug(f"Souris déplacée: ({dx}, {dy})")
+        return None
+
+    @staticmethod
+    def _on_screen(x, y):
+        left = _user32.GetSystemMetrics(SM_XVIRTUALSCREEN)
+        top = _user32.GetSystemMetrics(SM_YVIRTUALSCREEN)
+        width = _user32.GetSystemMetrics(SM_CXVIRTUALSCREEN)
+        height = _user32.GetSystemMetrics(SM_CYVIRTUALSCREEN)
+        return left <= x < left + width and top <= y < top + height
+
+    def _blocked(self):
+        """Retourne l'avertissement à envoyer au client (au plus toutes les 5 s)"""
+        now = time.monotonic()
+        if now - self._last_blocked_warning < BLOCKED_WARNING_INTERVAL:
+            return None
+        self._last_blocked_warning = now
+        logger.warning(BLOCKED_MESSAGE)
+        return BLOCKED_MESSAGE
 
     def mouse_click(self, button='left'):
         self.mouse.click(BUTTONS.get(button, Button.left))

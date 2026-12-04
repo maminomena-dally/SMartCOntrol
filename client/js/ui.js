@@ -100,6 +100,9 @@ class UI {
       bottom: 100px;
       left: 50%;
       transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      text-align: center;
       background: rgba(0, 0, 0, 0.9);
       color: white;
       padding: 12px 24px;

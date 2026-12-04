@@ -32,6 +32,15 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+def forward_warning(ws, future):
+    """Envoie au client l'avertissement éventuel retourné par le backend"""
+    if future.cancelled() or future.exception() or ws.closed:
+        return
+    warning = future.result()
+    if warning:
+        asyncio.ensure_future(ws.send_json({'type': 'warning', 'message': warning}))
+
+
 def check_token(token):
     """Retourne None si le token est valide, sinon la raison du refus"""
     if not token:
@@ -145,7 +154,8 @@ async def websocket_handler(request):
         cmd_type = command.get('type')
         if cmd_type in INPUT_COMMANDS:
             # Un seul thread : les commandes restent dans l'ordre sans bloquer la boucle
-            loop.run_in_executor(executor, backend.handle_command, command)
+            future = loop.run_in_executor(executor, backend.handle_command, command)
+            future.add_done_callback(lambda f, ws=ws: forward_warning(ws, f))
         elif cmd_type == 'ping':
             await ws.send_json({'type': 'pong', 'timestamp': now_ms()})
         else:

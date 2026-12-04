@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 import { logger, buildWebSocketURL } from './utils.js';
 
 class WebSocketManager {
-  constructor(token, onConnect, onDisconnect) {
+  constructor(token, onConnect, onDisconnect, onWarning) {
     this.token = token;
     this.wsUrl = buildWebSocketURL(token);
     this.ws = null;
@@ -18,6 +18,7 @@ class WebSocketManager {
     // Callbacks
     this.onConnect = onConnect;
     this.onDisconnect = onDisconnect;
+    this.onWarning = onWarning;
     
     logger.info('WebSocketManager initialisé');
     logger.log('URL:', this.wsUrl);
@@ -110,6 +111,13 @@ class WebSocketManager {
         
         case 'error':
           logger.error('Erreur serveur:', data.message);
+          break;
+
+        case 'warning':
+          logger.warn('Avertissement serveur:', data.message);
+          if (this.onWarning) {
+            this.onWarning(data.message);
+          }
           break;
         
         default:

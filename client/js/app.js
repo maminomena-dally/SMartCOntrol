@@ -67,7 +67,8 @@ class SmartRemoteApp {
     this.ws = new WebSocketManager(
       this.token,
       () => this.handleConnect(),
-      () => this.handleDisconnect()
+      () => this.handleDisconnect(),
+      (message) => this.ui.showToast(message, 6000)
     );
     
     this.ws.connect();

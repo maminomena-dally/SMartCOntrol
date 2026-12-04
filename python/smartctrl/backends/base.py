@@ -13,28 +13,33 @@ class InputBackend:
     name = 'base'
 
     def handle_command(self, command):
-        """Traite une commande reçue depuis le client"""
+        """
+        Traite une commande reçue depuis le client
+
+        Retourne un avertissement à transmettre au client, ou None
+        """
         try:
             cmd_type = command.get('type')
 
             if cmd_type == 'mouse_move':
-                self.mouse_move(round(command['dx']), round(command['dy']))
+                return self.mouse_move(round(command['dx']), round(command['dy']))
             elif cmd_type == 'click':
-                self.mouse_click(command.get('button', 'left'))
+                return self.mouse_click(command.get('button', 'left'))
             elif cmd_type == 'double_click':
-                self.mouse_double_click(command.get('button', 'left'))
+                return self.mouse_double_click(command.get('button', 'left'))
             elif cmd_type == 'scroll':
-                self.mouse_scroll(round(command['dx']), round(command['dy']))
+                return self.mouse_scroll(round(command['dx']), round(command['dy']))
             elif cmd_type == 'keyboard_type':
-                self.keyboard_type(str(command['text']))
+                return self.keyboard_type(str(command['text']))
             elif cmd_type == 'keyboard_press':
-                self.keyboard_press(str(command['key']))
+                return self.keyboard_press(str(command['key']))
             else:
                 logger.warning(f"Type de commande inconnu: {cmd_type}")
         except KeyError as err:
             logger.error(f"Paramètre manquant: {err}")
         except Exception as err:
             logger.error(f"Erreur lors du traitement ({command.get('type')}): {err}")
+        return None
 
     def mouse_move(self, dx, dy):
         raise NotImplementedError
