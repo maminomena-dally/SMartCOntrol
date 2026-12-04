@@ -31,3 +31,9 @@ CLIENT_DIR = _client_dir()
 
 # Logs
 LOG_LEVEL = os.environ.get('LOG_LEVEL', 'info').upper()
+
+# Fichier de logs de l'application de bureau (elle n'a pas de console)
+if sys.platform == 'win32':
+    LOG_FILE = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'SmartCTRL' / 'smartctrl.log'
+else:
+    LOG_FILE = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local' / 'state')) / 'smartctrl' / 'smartctrl.log'

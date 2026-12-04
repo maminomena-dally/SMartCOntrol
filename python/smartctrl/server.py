@@ -7,8 +7,10 @@ import asyncio
 import json
 import logging
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from logging.handlers import RotatingFileHandler
 
 import segno
 from aiohttp import WSMsgType, web
@@ -109,6 +111,8 @@ async def api_info(request):
 async def api_health(request):
     return web.json_response({
         'status': 'ok',
+        'app': 'smartctrl',
+        'version': __version__,
         'uptime': time.monotonic() - request.app[STARTED_AT_KEY],
     })
 
@@ -214,23 +218,80 @@ def create_app(backend):
     return app
 
 
-def setup_logging():
-    # Windows : une sortie redirigée (fichier, service) est en cp1252 par défaut
-    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+def setup_logging(log_file=None):
+    """Logs vers la console (si elle existe) et, en option, vers un fichier"""
+    handlers = []
+    # Application de bureau sous Windows : pas de console, sys.stdout vaut None
+    if sys.stdout is not None:
+        # Windows : une sortie redirigée (fichier, service) est en cp1252 par défaut
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        handlers.append(logging.StreamHandler(sys.stdout))
+    if log_file:
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        handlers.append(RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=2, encoding='utf-8'))
     logging.basicConfig(
         level=getattr(logging, config.LOG_LEVEL, logging.INFO),
         format='[%(asctime)s] [%(levelname)s] [%(name)s] %(message)s',
         datefmt='%H:%M:%S',
-        stream=sys.stdout,
+        handlers=handlers or [logging.NullHandler()],
     )
 
 
-def main():
-    setup_logging()
-
+def log_startup(backend):
+    local_ip = get_local_ip()
     logger.info('=' * 50)
     logger.info(f'🚀 SMARTCTRL v{__version__}')
     logger.info('=' * 50)
+    logger.info(f'Système: {sys.platform} | Backend: {backend.name}')
+    logger.info(f'IP locale: {local_ip} | Port: {config.PORT}')
+    logger.info(f'Token: {config.SESSION_TOKEN[:16]}...')
+    logger.info(f'📱 Ouvrez http://{local_ip}:{config.PORT} sur ce PC puis scannez le QR code')
+
+
+class ServerThread(threading.Thread):
+    """
+    Serveur dans un thread dédié (l'application de bureau garde le thread
+    principal pour l'icône de la zone de notification)
+    """
+
+    def __init__(self, backend):
+        super().__init__(name='smartctrl-server', daemon=True)
+        self.backend = backend
+        self.ready = threading.Event()
+        self.error = None
+        self._loop = None
+        self._stop_event = None
+
+    def run(self):
+        self._loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(self._loop)
+        self._loop.run_until_complete(self._serve())
+        self._loop.close()
+
+    async def _serve(self):
+        self._stop_event = asyncio.Event()
+        # Pas de journal d'accès aiohttp : il écrirait le token (?token=...) en clair
+        runner = web.AppRunner(create_app(self.backend), access_log=None)
+        await runner.setup()
+        try:
+            await web.TCPSite(runner, config.HOST, config.PORT).start()
+        except OSError as err:
+            self.error = err
+            self.ready.set()
+            await runner.cleanup()
+            return
+        self.ready.set()
+        await self._stop_event.wait()
+        await runner.cleanup()
+
+    def stop(self):
+        if self._loop and self._stop_event:
+            self._loop.call_soon_threadsafe(self._stop_event.set)
+
+
+def main():
+    """Mode console (python -m smartctrl) : serveur Linux, service systemd, développement"""
+    setup_logging()
 
     if not (config.CLIENT_DIR / 'index.html').exists():
         logger.error(f'Client web introuvable: {config.CLIENT_DIR}')
@@ -242,11 +303,7 @@ def main():
         logger.error(f'Impossible d\'initialiser le contrôle souris/clavier: {err}')
         sys.exit(1)
 
-    local_ip = get_local_ip()
-    logger.info(f'Système: {sys.platform} | Backend: {backend.name}')
-    logger.info(f'IP locale: {local_ip} | Port: {config.PORT}')
-    logger.info(f'Token: {config.SESSION_TOKEN[:16]}...')
-    logger.info(f'📱 Ouvrez http://{local_ip}:{config.PORT} sur ce PC puis scannez le QR code')
+    log_startup(backend)
 
     # Pas de journal d'accès aiohttp : il écrirait le token (?token=...) en clair
     web.run_app(create_app(backend), host=config.HOST, port=config.PORT, print=None, access_log=None)

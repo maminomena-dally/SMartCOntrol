@@ -2,3 +2,7 @@ aiohttp>=3.9,<4
 segno>=1.6
 pynput>=1.7
 evdev>=1.6; sys_platform == "linux"
+
+# Application de bureau (icône dans la zone de notification)
+pystray>=0.19; sys_platform == "win32"
+pillow>=10; sys_platform == "win32"

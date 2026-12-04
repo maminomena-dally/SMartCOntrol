@@ -32,6 +32,11 @@ BLOCKED_MESSAGE = (
     "Windows bloque le contrôle : une fenêtre lancée en administrateur est au premier plan. "
     "Fermez-la sur le PC, ou lancez SmartCTRL en administrateur."
 )
+# Même en administrateur, Windows protège l'écran UAC et l'écran de verrouillage
+BLOCKED_MESSAGE_ADMIN = (
+    "Windows bloque le contrôle : une demande d'autorisation (UAC) ou l'écran "
+    "de verrouillage est affiché. Répondez directement sur le PC."
+)
 BLOCKED_WARNING_INTERVAL = 5  # secondes entre deux avertissements
 
 BUTTONS = {
@@ -69,7 +74,8 @@ class PynputBackend(InputBackend):
         self.mouse = MouseController()
         self.keyboard = KeyboardController()
         self._last_blocked_warning = 0
-        logger.info("Backend pynput initialisé")
+        self._is_admin = sys.platform == 'win32' and bool(ctypes.windll.shell32.IsUserAnAdmin())
+        logger.info("Backend pynput initialisé" + (" (administrateur)" if self._is_admin else ""))
 
     def mouse_move(self, dx, dy):
         if sys.platform != 'win32':
@@ -103,8 +109,9 @@ class PynputBackend(InputBackend):
         if now - self._last_blocked_warning < BLOCKED_WARNING_INTERVAL:
             return None
         self._last_blocked_warning = now
-        logger.warning(BLOCKED_MESSAGE)
-        return BLOCKED_MESSAGE
+        message = BLOCKED_MESSAGE_ADMIN if self._is_admin else BLOCKED_MESSAGE
+        logger.warning(message)
+        return message
 
     def mouse_click(self, button='left'):
         self.mouse.click(BUTTONS.get(button, Button.left))
