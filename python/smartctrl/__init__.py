@@ -3,4 +3,4 @@ SmartCTRL - Serveur de télécommande (HTTP + WebSocket + contrôle souris/clavi
 Fonctionne sur Linux, Windows et macOS
 """
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'
