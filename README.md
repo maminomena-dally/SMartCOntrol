@@ -8,7 +8,8 @@ Transformez votre smartphone en télécommande universelle pour PC et Smart TV v
 - 👆 **Gestes intuitifs** - Tap, double-tap, swipe
 - ⌨️ **Clavier virtuel** - Saisie de texte à distance
 - 📶 **Réseau local** - Fonctionne sans Internet
-- 🔒 **Sécurisé** - Connexion par QR code avec token unique
+- 🔒 **Sécurisé** - Appairage par QR code, un jeton par téléphone, révocable depuis le PC
+- 🔁 **Appairage persistant** - Le téléphone se reconnecte seul, même après un redémarrage du PC
 - 📱 **PWA** - Installable sur smartphone
 - 🎨 **Interface moderne** - Design minimaliste et réactif
 - 🔋 **Wake Lock** - Empêche la mise en veille du smartphone
@@ -92,7 +93,8 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
 
 Variables d'environnement utiles : `PORT` (défaut 5000), `HOST`,
 `LOG_LEVEL` (`debug`, `info`...), `SMARTCTRL_BACKEND` (`auto`, `uinput`, `pynput`),
-`SMARTCTRL_TOKEN` (token fixe au lieu d'un token aléatoire à chaque démarrage).
+`SMARTCTRL_DATA_DIR` (dossier de `devices.json`), `SMARTCTRL_TOKEN` (jeton fixe
+accepté en plus des téléphones associés : `/remote?token=...`, pour le développement).
 
 > **Windows** : autorisez Python dans le pare-feu au premier lancement
 > (réseau privé). Pour contrôler une application lancée en administrateur,
@@ -131,10 +133,17 @@ la release ([.github/workflows/release.yml](.github/workflows/release.yml)).
 
 ### 4. Scanner le QR code
 
-1. Un QR code s'affiche sur votre PC
-2. Scannez-le avec votre smartphone
+1. Ouvrez `http://127.0.0.1:5000` **sur le PC** : le QR code s'affiche
+2. Scannez-le avec votre smartphone (une seule fois)
 3. L'interface de contrôle s'ouvre
 4. Glissez votre doigt pour contrôler la souris !
+
+Le téléphone est ensuite **associé** : il se reconnecte seul, même après un
+redémarrage du PC (ajoutez la page à l'écran d'accueil pour la retrouver).
+La page du QR code liste les téléphones associés, avec un bouton **Retirer**.
+
+> Si l'adresse IP du PC change (autre box, nouvelle adresse attribuée par le Wi-Fi),
+> rescannez le QR code : le téléphone garde sa place dans la liste.
 
 ## 📁 Structure du projet
 
@@ -147,6 +156,7 @@ smart-remote-web/
 │   │   ├── server.py      # HTTP + WebSocket + QR code
 │   │   ├── config.py      # Configuration
 │   │   ├── pages.py       # Pages HTML (QR, erreurs)
+│   │   ├── pairing.py     # Appairage des téléphones (devices.json)
 │   │   ├── network.py     # Détection IP locale
 │   │   └── backends/      # Contrôle souris/clavier par OS
 │   │       ├── uinput_backend.py   # Linux (X11 + Wayland)
@@ -273,8 +283,12 @@ python input_daemon.py
 
 ## 🔒 Sécurité
 
-- ✅ Token unique généré à chaque démarrage
-- ✅ Vérification du token sur chaque connexion WebSocket
+- ✅ Le QR code n'est affiché que sur le PC lui-même (pas aux autres appareils du réseau)
+- ✅ Code d'appairage temporaire (10 min), échangé contre un jeton propre à chaque téléphone
+- ✅ Le PC ne garde qu'une empreinte SHA-256 des jetons (`devices.json`, dans
+  `%LOCALAPPDATA%\SmartCTRL` sous Windows, `~/.local/state/smartctrl` sous Linux)
+- ✅ Téléphone retiré depuis le PC = déconnecté immédiatement
+- ✅ Vérification du jeton sur chaque connexion WebSocket
 - ✅ Aucune donnée transitant par Internet
 - ✅ Fonctionnement 100% local (LAN)
 
