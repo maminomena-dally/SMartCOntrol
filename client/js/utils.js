@@ -50,38 +50,11 @@ export function vibrate(pattern) {
 }
 
 /**
- * Obtient le token depuis l'URL
- */
-export function getTokenFromURL() {
-  const urlParams = new URLSearchParams(window.location.search);
-  return urlParams.get('token');
-}
-
-/**
- * Vérifie si le token est présent
- */
-export function verifyToken() {
-  const token = getTokenFromURL();
-  
-  if (!token) {
-    logger.error('Token manquant dans l\'URL');
-    // Attendre un peu avant de rediriger pour que le message soit visible
-    setTimeout(() => {
-      alert(' Token manquant. Veuillez scanner le QR code à nouveau.');
-      window.location.href = '/';
-    }, 100);
-    return false;
-  }
-  
-  return token;
-}
-
-/**
  * Construit l'URL WebSocket
  */
 export function buildWebSocketURL(token) {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}?token=${token}`;
+  return `${protocol}//${window.location.host}/?token=${encodeURIComponent(token)}`;
 }
 
 /**

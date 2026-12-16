@@ -3,7 +3,6 @@ Configuration centralisée du serveur
 """
 
 import os
-import secrets
 import sys
 from pathlib import Path
 
@@ -20,8 +19,8 @@ def _client_dir():
 HOST = os.environ.get('HOST', '0.0.0.0')
 PORT = int(os.environ.get('PORT', 5000))
 
-# Sécurité
-SESSION_TOKEN = os.environ.get('SMARTCTRL_TOKEN') or secrets.token_hex(32)
+# Sécurité : jeton fixe optionnel (développement, scripts), en plus des appareils associés
+SESSION_TOKEN = os.environ.get('SMARTCTRL_TOKEN') or None
 
 # Contrôle souris/clavier : auto | uinput | pynput
 BACKEND = os.environ.get('SMARTCTRL_BACKEND', 'auto')
@@ -37,3 +36,7 @@ if sys.platform == 'win32':
     LOG_FILE = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'SmartCTRL' / 'smartctrl.log'
 else:
     LOG_FILE = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local' / 'state')) / 'smartctrl' / 'smartctrl.log'
+
+# Appareils associés (empreintes de leurs jetons)
+DATA_DIR = Path(os.environ.get('SMARTCTRL_DATA_DIR') or LOG_FILE.parent)
+DEVICES_FILE = DATA_DIR / 'devices.json'

@@ -4,6 +4,8 @@ Remplace le serveur Node.js + daemon Python par un seul processus
 """
 
 import asyncio
+import hmac
+import ipaddress
 import json
 import logging
 import sys
@@ -18,12 +20,15 @@ from aiohttp import WSMsgType, web
 from smartctrl import __version__, config, pages
 from smartctrl.backends import create_backend
 from smartctrl.network import get_local_ip
+from smartctrl.pairing import Pairing
 
 logger = logging.getLogger('smartctrl.server')
 
 BACKEND_KEY = web.AppKey('backend', object)
 EXECUTOR_KEY = web.AppKey('executor', ThreadPoolExecutor)
 STARTED_AT_KEY = web.AppKey('started_at', float)
+PAIRING_KEY = web.AppKey('pairing', Pairing)
+CONNECTIONS_KEY = web.AppKey('connections', dict)
 
 INPUT_COMMANDS = {
     'mouse_move', 'click', 'double_click', 'scroll', 'keyboard_type', 'keyboard_press',
@@ -43,17 +48,54 @@ def forward_warning(ws, future):
         asyncio.ensure_future(ws.send_json({'type': 'warning', 'message': warning}))
 
 
-def check_token(token):
-    """Retourne None si le token est valide, sinon la raison du refus"""
+STATIC_DEVICE = {'id': 'static', 'name': 'Jeton fixe (SMARTCTRL_TOKEN)'}
+
+
+def authenticate(request, token):
+    """Appareil correspondant au jeton, ou None s'il est inconnu"""
     if not token:
-        return 'Token manquant'
-    if token != config.SESSION_TOKEN:
-        return 'Token invalide'
-    return None
+        return None
+    if config.SESSION_TOKEN and hmac.compare_digest(token.encode(), config.SESSION_TOKEN.encode()):
+        return STATIC_DEVICE
+    return request.app[PAIRING_KEY].find(token)
 
 
-def remote_url():
-    return f'http://{get_local_ip()}:{config.PORT}/remote?token={config.SESSION_TOKEN}'
+def is_local_request(request):
+    """
+    La requête vient-elle de ce PC ? La page du QR code et la liste des appareils
+    ne sont montrées qu'à lui : sinon n'importe qui sur le Wi-Fi pourrait s'associer.
+    """
+    sockname = request.transport.get_extra_info('sockname') if request.transport else None
+    if not sockname or request.remote != sockname[0]:
+        return False
+    # Contre le « DNS rebinding » : un site web ne doit pas pouvoir se faire passer pour le PC
+    host = request.url.raw_host or ''
+    if host == 'localhost':
+        return True
+    try:
+        ipaddress.ip_address(host.strip('[]'))
+        return True
+    except ValueError:
+        return False
+
+
+def same_origin(request):
+    """Formulaire envoyé depuis la page de SmartCTRL (et non depuis un autre site) ?"""
+    origin = request.headers.get('Origin')
+    return origin is None or origin == f'{request.scheme}://{request.host}'
+
+
+def remote_url(code):
+    return f'http://{get_local_ip()}:{config.PORT}/remote?pair={code}'
+
+
+def only_on_this_pc():
+    html = pages.message_page(
+        'SmartCTRL', 'Scannez le QR code',
+        'Le QR code est affiché sur l\'écran du PC : scannez-le avec l\'appareil photo du téléphone.',
+        with_button=False,
+    )
+    return web.Response(status=403, text=html, content_type='text/html')
 
 
 # ---------------------------------------------------------------------------
@@ -68,42 +110,57 @@ async def index(request):
 
 
 async def qr(request):
-    url = remote_url()
-    logger.info(f"Génération QR code pour: {url.split('?')[0]}")
+    if not is_local_request(request):
+        return only_on_this_pc()
+    pairing = request.app[PAIRING_KEY]
+    url = remote_url(pairing.new_code())
     qr_data_uri = segno.make(url, error='m').png_data_uri(scale=10, border=2)
-    html = pages.qr_page(qr_data_uri, f'{get_local_ip()}:{config.PORT}')
-    return web.Response(text=html, content_type='text/html')
+    html = pages.qr_page(qr_data_uri, f'{get_local_ip()}:{config.PORT}', pairing.devices)
+    return web.Response(text=html, content_type='text/html', headers={'Cache-Control': 'no-store'})
 
 
 async def remote(request):
-    reason = check_token(request.query.get('token'))
-    if reason == 'Token manquant':
-        logger.warning("Tentative d'accès sans token")
-        html = pages.message_page(
-            'Accès refusé', 'Accès refusé',
-            'Scannez le QR code affiché sur le PC pour vous connecter.',
-        )
-        return web.Response(status=401, text=html, content_type='text/html')
-    if reason:
-        logger.warning('Token invalide')
-        html = pages.message_page(
-            'Lien expiré', 'Lien expiré',
-            "Ce lien n'est plus valide. Scannez à nouveau le QR code affiché sur le PC.",
-            tone='error',
-        )
-        return web.Response(status=403, text=html, content_type='text/html')
-
-    logger.info("Accès à l'interface de contrôle")
+    # Le jeton est gardé par le téléphone (localStorage) : client/js/auth.js
     return web.FileResponse(config.CLIENT_DIR / 'index.html')
 
 
+async def api_pair(request):
+    try:
+        body = await request.json()
+        code, previous = body.get('code'), body.get('previous')
+        if not isinstance(code, str) or not isinstance(previous, (str, type(None))):
+            raise ValueError
+    except (ValueError, AttributeError):
+        return web.json_response({'error': 'requête invalide'}, status=400)
+
+    result = request.app[PAIRING_KEY].pair(code, request.headers.get('User-Agent', ''), previous)
+    if result is None:
+        logger.warning("Code d'appairage invalide ou expiré")
+        return web.json_response({'error': 'code invalide ou expiré'}, status=403)
+    token, device = result
+    return web.json_response({'token': token, 'name': device['name']})
+
+
+async def forget_device(request):
+    if not is_local_request(request) or not same_origin(request):
+        return only_on_this_pc()
+    device_id = request.match_info['device_id']
+    if request.app[PAIRING_KEY].forget(device_id):
+        # Déconnecter tout de suite le téléphone retiré
+        for ws in list(request.app[CONNECTIONS_KEY].get(device_id, ())):
+            await ws.close(code=1008, message=b'Appareil retire')
+    raise web.HTTPSeeOther('/')
+
+
 async def api_info(request):
-    if check_token(request.query.get('token')):
+    device = authenticate(request, request.query.get('token'))
+    if device is None:
         return web.json_response({'error': 'unauthorized'}, status=401)
     return web.json_response({
         'status': 'online',
         'version': __version__,
         'backend': request.app[BACKEND_KEY].name,
+        'device': device['name'],
         'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
     })
 
@@ -125,13 +182,26 @@ async def websocket_handler(request):
     ws = web.WebSocketResponse(heartbeat=30)
     await ws.prepare(request)
 
-    reason = check_token(request.query.get('token'))
-    if reason:
-        logger.warning(f'Connexion refusée: {reason}')
-        await ws.close(code=1008, message=reason.encode())
+    device = authenticate(request, request.query.get('token'))
+    if device is None:
+        logger.warning('Connexion refusée : appareil inconnu')
+        await ws.close(code=1008, message=b'Appareil inconnu')
         return ws
 
-    logger.info('Client connecté via WebSocket')
+    logger.info(f"Connecté : {device['name']}")
+    if device is not STATIC_DEVICE:
+        request.app[PAIRING_KEY].touch(device)
+    connections = request.app[CONNECTIONS_KEY].setdefault(device['id'], set())
+    connections.add(ws)
+    try:
+        await serve_commands(request, ws)
+    finally:
+        connections.discard(ws)
+    logger.info(f"Déconnecté : {device['name']}")
+    return ws
+
+
+async def serve_commands(request, ws):
     backend = request.app[BACKEND_KEY]
     executor = request.app[EXECUTOR_KEY]
     loop = asyncio.get_running_loop()
@@ -166,9 +236,6 @@ async def websocket_handler(request):
             logger.warning(f'Commande inconnue: {cmd_type}')
             await ws.send_json({'type': 'error', 'message': f'Commande inconnue: {cmd_type}'})
 
-    logger.info('Client déconnecté')
-    return ws
-
 
 # ---------------------------------------------------------------------------
 # Application
@@ -189,9 +256,11 @@ async def not_found_middleware(request, handler):
         return web.Response(status=404, text=html, content_type='text/html')
 
 
-def create_app(backend):
+def create_app(backend, pairing=None):
     app = web.Application(middlewares=[not_found_middleware])
     app[BACKEND_KEY] = backend
+    app[PAIRING_KEY] = pairing or Pairing(config.DEVICES_FILE)
+    app[CONNECTIONS_KEY] = {}
     app[EXECUTOR_KEY] = ThreadPoolExecutor(max_workers=1, thread_name_prefix='input')
     app[STARTED_AT_KEY] = time.monotonic()
 
@@ -201,6 +270,8 @@ def create_app(backend):
     app.router.add_get('/ws', websocket_handler)
     app.router.add_get('/remote', remote)
     app.router.add_get('/api/info', api_info)
+    app.router.add_post('/api/pair', api_pair)
+    app.router.add_post('/devices/{device_id}/forget', forget_device)
     app.router.add_get('/api/health', api_health)
 
     # Fichiers statiques du client
@@ -244,8 +315,7 @@ def log_startup(backend):
     logger.info('=' * 50)
     logger.info(f'Système: {sys.platform} | Backend: {backend.name}')
     logger.info(f'IP locale: {local_ip} | Port: {config.PORT}')
-    logger.info(f'Token: {config.SESSION_TOKEN[:16]}...')
-    logger.info(f'📱 Ouvrez http://{local_ip}:{config.PORT} sur ce PC puis scannez le QR code')
+    logger.info(f'📱 Ouvrez http://127.0.0.1:{config.PORT} sur ce PC puis scannez le QR code')
 
 
 class ServerThread(threading.Thread):
@@ -305,7 +375,7 @@ def main():
 
     log_startup(backend)
 
-    # Pas de journal d'accès aiohttp : il écrirait le token (?token=...) en clair
+    # Pas de journal d'accès aiohttp : il écrirait les jetons (?token=..., ?pair=...) en clair
     web.run_app(create_app(backend), host=config.HOST, port=config.PORT, print=None, access_log=None)
 
 

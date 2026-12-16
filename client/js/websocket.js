@@ -82,13 +82,14 @@ class WebSocketManager {
       this.onDisconnect();
     }
     
-    // Token refusé (1008) : inutile de réessayer, il faut rescanner le QR code
+    // Jeton refusé (1008) : inutile de réessayer, il faut rescanner le QR code
     if (event && event.code === 1008) {
       logger.error('Connexion refusée par le serveur:', event.reason);
       if (this.onFatal) {
         this.onFatal(
-          'Session expirée',
-          'Le serveur a redémarré. Scannez à nouveau le QR code affiché sur le PC.'
+          'Téléphone non reconnu',
+          'Ce téléphone a été retiré sur le PC. Scannez à nouveau le QR code affiché sur le PC.',
+          true
         );
       }
       return;
@@ -192,7 +193,11 @@ class WebSocketManager {
     if (this.reconnectAttempts >= CONFIG.websocket.reconnectAttempts) {
       logger.error('Nombre maximum de tentatives de reconnexion atteint');
       if (this.onFatal) {
-        this.onFatal('Connexion perdue', 'Impossible de se connecter au serveur');
+        this.onFatal(
+          'Connexion perdue',
+          'Vérifiez que SmartCTRL est lancé sur le PC et que le téléphone est sur le même Wi-Fi.',
+          false
+        );
       }
       return;
     }

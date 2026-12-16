@@ -1,18 +1,23 @@
 import asyncio
+import tempfile
+from pathlib import Path
 
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from conftest import TOKEN, FakeBackend
 from smartctrl import server
+from smartctrl.pairing import Pairing
 
 
-def run(scenario, backend=None):
+def run(scenario, backend=None, pairing=None):
     """Lance un scénario async contre une instance du serveur"""
     backend = backend or FakeBackend()
+    if pairing is None:
+        pairing = Pairing(Path(tempfile.mkdtemp()) / 'devices.json')
 
     async def main():
-        async with TestClient(TestServer(server.create_app(backend))) as client:
+        async with TestClient(TestServer(server.create_app(backend, pairing))) as client:
             await scenario(client)
 
     asyncio.run(main())
@@ -30,11 +35,10 @@ def test_page_qr(path):
     run(scenario)
 
 
-def test_remote_token():
+def test_remote_sert_le_client():
+    # Le jeton est lu par le client (localStorage) : la page est servie sans contrôle
     async def scenario(client):
-        assert (await client.get('/remote')).status == 401
-        assert (await client.get('/remote?token=faux')).status == 403
-        r = await client.get(f'/remote?token={TOKEN}')
+        r = await client.get('/remote')
         assert r.status == 200
         assert '/js/app.js' in await r.text()
     run(scenario)

@@ -36,12 +36,14 @@ class UI {
   }
 
   /**
-   * Affiche l'overlay d'erreur
+   * Affiche l'overlay d'erreur (canRetry : afficher le bouton « Reconnecter »)
    */
-  showError(title, message) {
+  showError(title, message, canRetry = true) {
     const errorContent = this.elements.errorOverlay.querySelector('.error-content');
     errorContent.querySelector('h2').textContent = title;
     errorContent.querySelector('p').textContent = message;
+    // « Reconnecter » ne sert à rien tant que le téléphone n'est pas associé
+    errorContent.querySelector('button').hidden = !canRetry;
     this.elements.errorOverlay.classList.add('show');
     logger.error(title, message);
   }

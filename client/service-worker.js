@@ -2,15 +2,16 @@
  * Service Worker pour mode offline (PWA)
  */
 
-const CACHE_NAME = 'smart-remote-v1.0.0';
+const CACHE_NAME = 'smart-remote-v1.2.0';
 const ASSETS_TO_CACHE = [
-  '/',
+  '/remote',
   '/index.html',
   '/css/reset.css',
   '/css/variables.css',
   '/css/style.css',
   '/js/config.js',
   '/js/utils.js',
+  '/js/auth.js',
   '/js/ui.js',
   '/js/websocket.js',
   '/js/gestures.js',
@@ -69,6 +70,12 @@ self.addEventListener('fetch', (event) => {
   
   // Ignorer les WebSocket
   if (event.request.url.includes('ws://') || event.request.url.includes('wss://')) {
+    return;
+  }
+
+  // Ne jamais mettre en cache l'API (réponses liées au jeton) ni la page du QR code
+  const path = new URL(event.request.url).pathname;
+  if (path.startsWith('/api/') || path === '/' || path === '/qr') {
     return;
   }
   

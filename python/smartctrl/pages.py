@@ -5,6 +5,7 @@ Fond uni et couleurs alignés sur le client (client/css/variables.css).
 Polices système uniquement : les pages doivent s'afficher sans Internet.
 """
 
+import time
 from html import escape
 
 BASE_STYLE = """
@@ -70,12 +71,12 @@ ICONS = {
 }
 
 
-def _document(title, style, body):
+def _document(title, style, body, head=''):
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">{head}
   <meta name="theme-color" content="#0f172a">
   <title>{escape(title)}</title>
   <style>{BASE_STYLE}{style}</style>
@@ -139,8 +140,48 @@ def message_page(title, heading, message, tone='info', with_button=True):
     return _document(title, style, body)
 
 
-def qr_page(qr_data_uri, address):
-    """Page d'accueil avec le QR code d'appairage"""
+def _when(timestamp):
+    """« aujourd'hui à 14:05 », « hier à 09:12 » ou « le 03/12/2026 »"""
+    if not timestamp:
+        return 'jamais'
+    then = time.localtime(timestamp)
+    days = (time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)) -
+            time.mktime(then[:3] + (0, 0, 0, 0, 0, -1))) // 86400
+    if days <= 0:
+        return time.strftime("aujourd'hui à %H:%M", then)
+    if days == 1:
+        return time.strftime('hier à %H:%M', then)
+    return time.strftime('le %d/%m/%Y', then)
+
+
+def _devices_section(devices):
+    if not devices:
+        return """<section class="devices">
+    <h2>Téléphones associés</h2>
+    <p class="empty">Aucun pour l'instant. Une fois associé, un téléphone se reconnecte
+    tout seul, même après un redémarrage du PC.</p>
+  </section>"""
+    items = []
+    for device in sorted(devices, key=lambda d: d.get('last_seen', 0), reverse=True):
+        items.append(f"""<li>
+        <div>
+          <strong>{escape(device.get('name', 'Appareil'))}</strong>
+          <span class="hint">Dernière connexion {escape(_when(device.get('last_seen')))}</span>
+        </div>
+        <form method="post" action="/devices/{escape(device['id'])}/forget">
+          <button type="submit" aria-label="Retirer {escape(device.get('name', 'cet appareil'))}">Retirer</button>
+        </form>
+      </li>""")
+    return f"""<section class="devices">
+    <h2>Téléphones associés ({len(devices)})</h2>
+    <ul>
+      {''.join(items)}
+    </ul>
+  </section>"""
+
+
+def qr_page(qr_data_uri, address, devices=()):
+    """Page d'accueil avec le QR code d'appairage et les téléphones associés"""
     style = """
   .layout {
     width: 100%;
@@ -237,10 +278,46 @@ def qr_page(qr_data_uri, address):
     font-size: 0.875rem;
   }
 
+  .devices {
+    grid-column: 1 / -1;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+  .devices h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; }
+  .devices .empty { color: var(--text-muted); font-size: 0.9375rem; max-width: 60ch; }
+  .devices ul { list-style: none; display: grid; gap: 8px; }
+  .devices li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .devices strong { display: block; font-weight: 600; }
+  .devices .hint { color: var(--text-muted); font-size: 0.875rem; }
+  .devices button {
+    flex: none;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+  .devices button:hover { border-color: var(--error); color: var(--error); }
+  .devices button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
   @media (max-width: 760px) {
     .layout { grid-template-columns: 1fr; gap: 40px; justify-items: center; }
     .intro { width: 100%; max-width: 360px; }
     .qr-card { width: 100%; max-width: 360px; order: -1; }
+    .devices { width: 100%; max-width: 360px; padding-top: 24px; }
     h1 { margin-top: 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -264,7 +341,7 @@ def qr_page(qr_data_uri, address):
         <span class="num">2</span>
         <div>
           <strong>Scannez le QR code</strong>
-          <span class="hint">Avec l'appareil photo du téléphone.</span>
+          <span class="hint">Avec l'appareil photo du téléphone. À faire une seule fois.</span>
         </div>
       </li>
       <li>
@@ -287,5 +364,9 @@ def qr_page(qr_data_uri, address):
       <code>{escape(address)}</code>
     </div>
   </section>
+
+  {_devices_section(devices)}
 </main>"""
-    return _document('SmartCTRL', style, body)
+    # Rechargement régulier : le code d'appairage du QR reste toujours valide
+    # et la liste des téléphones à jour
+    return _document('SmartCTRL', style, body, head='\n  <meta http-equiv="refresh" content="120">')
