@@ -42,7 +42,7 @@ jobs:
       - name: Python de la distribution
         run: ${{ matrix.setup }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: scripts/install.sh (sans configurer uinput)
         run: echo n | ./scripts/install.sh
@@ -56,7 +56,7 @@ jobs:
     name: Linux (uinput réel)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Installation
         run: |
@@ -78,9 +78,9 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
