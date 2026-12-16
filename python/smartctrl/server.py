@@ -8,6 +8,7 @@ import hmac
 import ipaddress
 import json
 import logging
+import socket
 import sys
 import threading
 import time
@@ -138,7 +139,11 @@ async def api_pair(request):
         logger.warning("Code d'appairage invalide ou expiré")
         return web.json_response({'error': 'code invalide ou expiré'}, status=403)
     token, device = result
-    return web.json_response({'token': token, 'name': device['name']})
+    return web.json_response({
+        'token': token,
+        'name': device['name'],
+        'server_id': request.app[PAIRING_KEY].server_id,
+    })
 
 
 async def forget_device(request):
@@ -171,6 +176,9 @@ async def api_health(request):
         'app': 'smartctrl',
         'version': __version__,
         'uptime': time.monotonic() - request.app[STARTED_AT_KEY],
+        # Pour que l'application Android retrouve ce PC sur le réseau
+        'server_id': request.app[PAIRING_KEY].server_id,
+        'name': socket.gethostname(),
     })
 
 
@@ -247,6 +255,27 @@ def static_file(path):
     return handler
 
 
+# Page de l'application Android (Capacitor) : elle appelle l'API du PC depuis cette origine
+APP_ORIGINS = {'http://localhost', 'https://localhost'}
+
+
+@web.middleware
+async def app_cors_middleware(request, handler):
+    """Autorise l'application Android à appeler /api/* (et seulement elle)"""
+    origin = request.headers.get('Origin')
+    allowed = origin in APP_ORIGINS and request.path.startswith('/api/')
+    if allowed and request.method == 'OPTIONS':
+        response = web.Response(status=204)
+    else:
+        response = await handler(request)
+    if allowed:
+        response.headers['Access-Control-Allow-Origin'] = origin
+        response.headers['Access-Control-Allow-Methods'] = 'GET, POST'
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        response.headers['Vary'] = 'Origin'
+    return response
+
+
 @web.middleware
 async def not_found_middleware(request, handler):
     try:
@@ -257,7 +286,7 @@ async def not_found_middleware(request, handler):
 
 
 def create_app(backend, pairing=None):
-    app = web.Application(middlewares=[not_found_middleware])
+    app = web.Application(middlewares=[app_cors_middleware, not_found_middleware])
     app[BACKEND_KEY] = backend
     app[PAIRING_KEY] = pairing or Pairing(config.DEVICES_FILE)
     app[CONNECTIONS_KEY] = {}

@@ -137,3 +137,33 @@ def test_fichier_appareils_corrompu(tmp_path):
 ])
 def test_nom_appareil(ua, name):
     assert device_name(ua) == name
+
+
+def test_identifiant_du_pc_permanent(pairing):
+    async def scenario(client):
+        health = await (await client.get('/api/health')).json()
+        assert health['server_id'] == pairing.server_id
+        assert health['name']
+        _, body = await pair(client, pairing.new_code())
+        assert body['server_id'] == pairing.server_id
+
+    run(scenario, pairing=pairing)
+    assert Pairing(pairing.path).server_id == pairing.server_id
+
+
+def test_cors_pour_l_application_android_seulement(pairing):
+    async def scenario(client):
+        app = {'Origin': 'http://localhost'}
+        r = await client.options('/api/pair', headers={**app, 'Access-Control-Request-Method': 'POST'})
+        assert r.status == 204
+        assert r.headers['Access-Control-Allow-Origin'] == 'http://localhost'
+        r = await client.get('/api/health', headers=app)
+        assert r.headers['Access-Control-Allow-Origin'] == 'http://localhost'
+
+        # Un autre site, ou une page hors de /api/, n'y a pas droit
+        r = await client.get('/api/health', headers={'Origin': 'http://site-malveillant.example'})
+        assert 'Access-Control-Allow-Origin' not in r.headers
+        r = await client.get('/remote', headers=app)
+        assert 'Access-Control-Allow-Origin' not in r.headers
+
+    run(scenario, pairing=pairing)

@@ -50,6 +50,9 @@ class Pairing:
     def __init__(self, path):
         self.path = path
         self.devices = []
+        # Identifiant permanent du PC : l'application Android le reconnaît
+        # même quand son adresse IP change
+        self.server_id = None
         self._codes = {}  # code -> expiration (time.monotonic)
         self._load()
 
@@ -59,17 +62,22 @@ class Pairing:
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
             self.devices = [d for d in data.get('devices', []) if d.get('id') and d.get('token_sha256')]
+            self.server_id = data.get('server_id') if isinstance(data.get('server_id'), str) else None
         except FileNotFoundError:
             self.devices = []
         except (OSError, ValueError, AttributeError) as err:
             logger.error(f'Liste des appareils illisible ({self.path}) : {err}')
             self.devices = []
+        if not self.server_id:
+            self.server_id = secrets.token_hex(8)
+            self._save()
 
     def _save(self):
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix('.tmp')
-            tmp.write_text(json.dumps({'devices': self.devices}, indent=2, ensure_ascii=False), encoding='utf-8')
+            data = {'server_id': self.server_id, 'devices': self.devices}
+            tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
             if sys.platform != 'win32':
                 os.chmod(tmp, 0o600)
             os.replace(tmp, self.path)
