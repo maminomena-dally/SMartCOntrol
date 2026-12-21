@@ -49,7 +49,12 @@ if [ "$1" = configure ]; then
         udevadm trigger --subsystem-match=misc --action=change 2>/dev/null || true
     fi
     # Démarrage automatique à l'ouverture de session, pour tous les utilisateurs
-    systemctl --global enable smartctrl.service 2>/dev/null || true
+    # (= systemctl --global enable, sans dépendre de systemctl). Seulement à la
+    # première installation : une désactivation volontaire survit aux mises à jour.
+    if [ -z "$2" ]; then
+        mkdir -p /etc/systemd/user/default.target.wants
+        ln -sf /usr/lib/systemd/user/smartctrl.service /etc/systemd/user/default.target.wants/smartctrl.service
+    fi
     command -v update-desktop-database >/dev/null && update-desktop-database -q || true
     command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q /usr/share/icons/hicolor || true
 fi
@@ -60,7 +65,7 @@ cat > "$ROOT/DEBIAN/prerm" <<'PRERM'
 #!/bin/sh
 set -e
 if [ "$1" = remove ]; then
-    systemctl --global disable smartctrl.service 2>/dev/null || true
+    rm -f /etc/systemd/user/default.target.wants/smartctrl.service
 fi
 exit 0
 PRERM
