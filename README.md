@@ -54,6 +54,21 @@ pour afficher le QR code ou quitter. L'installateur configure le pare-feu (rése
 uniquement) et lance SmartCTRL en administrateur sans fenêtre UAC, pour pouvoir
 contrôler aussi les applications lancées en administrateur.
 
+## 🐧 Télécharger (Linux)
+
+**Ubuntu 22.04+, Debian 12+, Linux Mint 21+, Pop!_OS, Zorin…** : téléchargez
+`smartctrl_x.y.z_amd64.deb` depuis la même
+[release](https://github.com/maminomena-dally/SMartCOntrol/releases/latest),
+double-cliquez dessus (ou `sudo apt install ./smartctrl_x.y.z_amd64.deb`).
+
+Python est inclus, rien d'autre à installer. Le paquet donne l'accès à la souris
+et au clavier (`/dev/uinput`) à la personne connectée, sans groupe à ajouter ni
+déconnexion, et démarre SmartCTRL à chaque ouverture de session. Ouvrez
+**SmartCTRL** dans le menu des applications pour afficher le QR code.
+
+> Autres distributions (Fedora, Arch, openSUSE…) : utilisez `./scripts/install.sh`
+> (voir [Installation](#-installation-développement)).
+
 ## 📱 Application Android
 
 Téléchargez `SmartCTRL-x.y.z.apk` depuis la même
@@ -143,8 +158,8 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-GitHub Actions construit l'installateur Windows et l'APK Android, puis publie
-la release ([.github/workflows/release.yml](.github/workflows/release.yml)).
+GitHub Actions construit l'installateur Windows, le paquet Linux `.deb` et
+l'APK Android, puis publie la release ([.github/workflows/release.yml](.github/workflows/release.yml)).
 
 ### 4. Scanner le QR code
 
