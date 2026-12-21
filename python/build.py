@@ -5,10 +5,12 @@ Construit SmartCTRL pour l'OS courant (PyInstaller)
     pip install pyinstaller
     python build.py              exécutable portable : dist/smartctrl(.exe)
     python build.py --installer  Windows : installateur dist/SmartCTRL-Setup-<version>.exe
-                                 (nécessite Inno Setup 6)
+                                           (nécessite Inno Setup 6)
+                                 Linux : paquet dist/smartctrl_<version>_amd64.deb
+                                         (nécessite dpkg-deb)
 
-Sous Windows, l'exécutable est l'application de bureau (icône dans la zone de
-notification, sans console). Ailleurs, c'est le serveur en mode console.
+C'est l'application de bureau (smartctrl/desktop.py) : sous Windows avec une
+icône dans la zone de notification et sans console, ailleurs en mode console.
 L'utilisateur final n'a besoin ni de Python ni de Node.js.
 """
 
@@ -26,15 +28,17 @@ CLIENT_DIR = ROOT_DIR / 'client'
 BUILD_DIR = PYTHON_DIR / 'build'
 DIST_DIR = PYTHON_DIR / 'dist'
 ISS_FILE = ROOT_DIR / 'installer' / 'windows' / 'smartctrl.iss'
+DEB_SCRIPT = ROOT_DIR / 'installer' / 'linux' / 'build-deb.sh'
 
 sys.path.insert(0, str(PYTHON_DIR))
 from smartctrl import __version__  # noqa: E402
 
 WINDOWS = sys.platform == 'win32'
+LINUX = sys.platform.startswith('linux')
 INSTALLER = '--installer' in sys.argv[1:]
 
-if INSTALLER and not WINDOWS:
-    sys.exit("L'installateur n'existe que pour Windows")
+if INSTALLER and not (WINDOWS or LINUX):
+    sys.exit("L'installateur n'existe que pour Windows (.exe) et Linux (.deb)")
 
 # pynput charge son implémentation selon l'OS de façon dynamique
 if WINDOWS:
@@ -49,7 +53,7 @@ else:
 
 hidden_imports += ['smartctrl.backends.pynput_backend']
 
-entry = PYTHON_DIR / 'smartctrl' / ('desktop.py' if WINDOWS else '__main__.py')
+entry = PYTHON_DIR / 'smartctrl' / 'desktop.py'
 
 args = [
     str(entry),
@@ -97,7 +101,17 @@ def find_iscc():
     return None
 
 
-if INSTALLER:
+if INSTALLER and LINUX:
+    from smartctrl.icon import make_icon
+
+    icon_png = BUILD_DIR / 'smartctrl.png'
+    make_icon(256).save(icon_png)
+    deb = DIST_DIR / f'smartctrl_{__version__}_amd64.deb'
+    subprocess.run(['bash', str(DEB_SCRIPT), str(DIST_DIR / 'app' / 'smartctrl'), __version__,
+                    str(icon_png), str(deb)], check=True)
+    print(f'\nPaquet : {deb}')
+
+if INSTALLER and WINDOWS:
     iscc = find_iscc()
     if not iscc:
         sys.exit("Inno Setup 6 introuvable : https://jrsoftware.org/isdl.php (ou winget install JRSoftware.InnoSetup)")

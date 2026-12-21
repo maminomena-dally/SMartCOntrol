@@ -8,10 +8,14 @@ Sous Windows, l'installateur crée une tâche planifiée qui lance SmartCTRL en
 administrateur sans fenêtre UAC : sans cela, Windows bloque le contrôle des
 fenêtres lancées en administrateur (UIPI). Un lancement normal passe donc par
 cette tâche quand elle existe.
+
+Sous Linux, le paquet .deb installe un service utilisateur systemd : le menu des
+applications le démarre s'il ne tourne pas, puis ouvre la page du QR code.
 """
 
 import json
 import logging
+import subprocess
 import sys
 import time
 import urllib.request
@@ -56,6 +60,18 @@ def open_qr_page():
         webbrowser.open(LOCAL_URL)
 
 
+def start_user_service():
+    """Linux : démarre le service utilisateur installé par le paquet .deb (False s'il n'existe pas)"""
+    try:
+        result = subprocess.run(
+            ['systemctl', '--user', 'start', 'smartctrl.service'],
+            capture_output=True, timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
 def show_error(message):
     logger.error(message)
     if sys.platform == 'win32':
@@ -86,6 +102,15 @@ def main():
             return
         logger.info('Tâche planifiée absente : démarrage sans droits administrateur')
 
+    # Linux (paquet .deb) : passer par le service utilisateur, qui tourne en arrière-plan
+    if sys.platform.startswith('linux') and not background and start_user_service():
+        logger.info('Démarrage via le service utilisateur systemd')
+        if wait_until_running(TASK_STARTUP_TIMEOUT):
+            open_qr_page()
+        else:
+            show_error(f"SmartCTRL n'a pas pu démarrer : journalctl --user -u smartctrl\n{config.LOG_FILE}")
+        return
+
     if not (config.CLIENT_DIR / 'index.html').exists():
         show_error(f'Fichiers de SmartCTRL introuvables : {config.CLIENT_DIR}')
         sys.exit(1)
@@ -115,6 +140,16 @@ def main():
         logger.info('Arrêt demandé depuis la zone de notification')
         server.stop()
         server.join(timeout=5)
+
+    if sys.platform != 'win32':
+        # Pas d'icône de notification hors Windows : le serveur tourne jusqu'à Ctrl+C
+        # (ou l'arrêt du service)
+        try:
+            while server.is_alive():
+                server.join(1)
+        except KeyboardInterrupt:
+            quit_app()
+        return
 
     from smartctrl.tray import run_tray
     run_tray(
