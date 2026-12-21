@@ -47,7 +47,7 @@ Client (Smartphone)              Serveur (PC) - un seul processus Python
 
 > Windows 10 ou 11 (64 bits). Si Windows affiche « Windows a protégé votre ordinateur »,
 > cliquez sur **Informations complémentaires** puis **Exécuter quand même**
-> (l'installateur n'est pas encore signé).
+> (l'installateur n'est pas encore signé, voir [Signature](#signature-de-linstallateur-windows)).
 
 SmartCTRL tourne ensuite dans la zone de notification (icône violette) : clic droit
 pour afficher le QR code ou quitter. L'installateur configure le pare-feu (réseau local
@@ -160,6 +160,25 @@ git push origin v1.2.0
 
 GitHub Actions construit l'installateur Windows, le paquet Linux `.deb` et
 l'APK Android, puis publie la release ([.github/workflows/release.yml](.github/workflows/release.yml)).
+
+### Signature de l'installateur Windows
+
+Sans signature, Windows SmartScreen affiche un avertissement au premier lancement.
+La construction signe automatiquement `smartctrl.exe` et l'installateur dès qu'un
+certificat de signature de code est fourni :
+
+1. Obtenez un certificat de signature de code (`.pfx`) : autorité de certification
+   (Sectigo, Certum…), ou gratuitement via [SignPath Foundation](https://signpath.org)
+   pour un projet open source public
+2. Ajoutez deux secrets au dépôt (Settings → Secrets and variables → Actions) :
+   `WINDOWS_CERT_BASE64` (le `.pfx` en base64 : `base64 -w0 cert.pfx`) et
+   `WINDOWS_CERT_PASSWORD`
+
+En local : définissez `SMARTCTRL_SIGN_PFX` (chemin du `.pfx`) et
+`SMARTCTRL_SIGN_PASSWORD` avant `python build.py --installer`.
+
+> L'avertissement SmartScreen disparaît une fois que le certificat a acquis une
+> réputation (nombre de téléchargements), ou immédiatement avec un certificat EV.
 
 ### 4. Scanner le QR code
 
