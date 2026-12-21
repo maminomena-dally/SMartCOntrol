@@ -54,6 +54,21 @@ pour afficher le QR code ou quitter. L'installateur configure le pare-feu (rése
 uniquement) et lance SmartCTRL en administrateur sans fenêtre UAC, pour pouvoir
 contrôler aussi les applications lancées en administrateur.
 
+## 📱 Application Android
+
+Téléchargez `SmartCTRL-x.y.z.apk` depuis la même
+[release](https://github.com/maminomena-dally/SMartCOntrol/releases/latest),
+ouvrez-le sur le téléphone et autorisez l'installation.
+
+1. Touchez **Scanner le QR code d'un PC** et visez le QR code affiché sur le PC
+2. C'est tout : ensuite, l'application se connecte toute seule au lancement
+
+L'application retrouve le PC sur le Wi-Fi **même si son adresse IP a changé**.
+On peut associer plusieurs PC. Détails et construction : [mobile/README.md](mobile/README.md).
+
+> Sans l'application, un simple navigateur suffit aussi : scannez le QR code avec
+> l'appareil photo du téléphone.
+
 ## 🚀 Installation (développement)
 
 ### 1. Cloner le projet
@@ -128,7 +143,7 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-GitHub Actions construit l'installateur sur une machine Windows vierge et publie
+GitHub Actions construit l'installateur Windows et l'APK Android, puis publie
 la release ([.github/workflows/release.yml](.github/workflows/release.yml)).
 
 ### 4. Scanner le QR code
@@ -142,8 +157,9 @@ Le téléphone est ensuite **associé** : il se reconnecte seul, même après un
 redémarrage du PC (ajoutez la page à l'écran d'accueil pour la retrouver).
 La page du QR code liste les téléphones associés, avec un bouton **Retirer**.
 
-> Si l'adresse IP du PC change (autre box, nouvelle adresse attribuée par le Wi-Fi),
-> rescannez le QR code : le téléphone garde sa place dans la liste.
+> Dans le navigateur, si l'adresse IP du PC change (autre box, nouvelle adresse
+> attribuée par le Wi-Fi), rescannez le QR code : le téléphone garde sa place dans
+> la liste. L'application Android, elle, retrouve le PC toute seule.
 
 ## 📁 Structure du projet
 
@@ -172,6 +188,8 @@ smart-remote-web/
 │   ├── js/                # JavaScript modulaire
 │   ├── manifest.json      # PWA
 │   └── service-worker.js  # Cache offline
+│
+├── mobile/                # Application Android (Capacitor)
 │
 ├── server/                # Ancien serveur Node.js (optionnel)
 │
