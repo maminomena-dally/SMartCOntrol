@@ -12,6 +12,7 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from logging.handlers import RotatingFileHandler
 
@@ -404,8 +405,28 @@ def main():
 
     log_startup(backend)
 
-    # Pas de journal d'accès aiohttp : il écrirait les jetons (?token=..., ?pair=...) en clair
-    web.run_app(create_app(backend), host=config.HOST, port=config.PORT, print=None, access_log=None)
+    try:
+        # Pas de journal d'accès aiohttp : il écrirait les jetons (?token=..., ?pair=...) en clair
+        web.run_app(create_app(backend), host=config.HOST, port=config.PORT, print=None, access_log=None)
+    except OSError as err:
+        logger.error(port_in_use_message(err))
+        sys.exit(1)
+
+
+def port_in_use_message(err):
+    """Explication lisible quand le serveur ne peut pas écouter sur son port"""
+    try:
+        url = f'http://127.0.0.1:{config.PORT}/api/health'
+        with urllib.request.urlopen(url, timeout=1) as response:
+            other = json.load(response)
+    except (OSError, ValueError):
+        other = {}
+    if other.get('app') == 'smartctrl':
+        return (f"SmartCTRL {other.get('version', '')} tourne déjà sur le port {config.PORT} "
+                "(icône violette de la zone de notification) : quittez-le d'abord, "
+                "ou lancez celui-ci sur un autre port (variable PORT).")
+    return (f'Le port {config.PORT} est déjà utilisé par un autre programme ({err.strerror}). '
+            'Fermez-le, ou choisissez un autre port avec la variable PORT.')
 
 
 if __name__ == '__main__':
