@@ -27,7 +27,7 @@ Le bouton retour d'Android ramène à la liste des PC.
 
 ## Construire l'APK
 
-Prérequis : Node.js 22+, JDK 21+ et le SDK Android (`ANDROID_HOME`).
+Prérequis : Node.js 24+ (exigé par Capacitor 9), JDK 21+ et le SDK Android (`ANDROID_HOME`).
 
 ```bash
 cd mobile
