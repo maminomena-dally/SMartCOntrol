@@ -13,12 +13,13 @@ SUPERSAMPLING = 4  # dessin en grand puis réduction : bords lisses
 ICO_SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
 
 
-def make_icon(size=256):
-    """Carré violet arrondi avec un téléphone blanc"""
+def make_icon(size=256, background=True):
+    """Carré violet arrondi avec un téléphone blanc (background=False : téléphone seul)"""
     s = size * SUPERSAMPLING
     img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=round(s * 0.22), fill=PRIMARY)
+    if background:
+        draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=round(s * 0.22), fill=PRIMARY)
 
     # Téléphone (contour épais pour rester lisible en 16 px)
     stroke = round(s * 0.07)

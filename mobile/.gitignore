@@ -1,0 +1,3 @@
+node_modules/
+# Généré par « npm run build » (esbuild) à partir de src/
+www/app.js

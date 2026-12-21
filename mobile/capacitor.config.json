@@ -1,0 +1,10 @@
+{
+  "appId": "app.smartctrl.remote",
+  "appName": "SmartCTRL",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  }
+}
