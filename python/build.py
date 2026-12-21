@@ -12,6 +12,10 @@ Construit SmartCTRL pour l'OS courant (PyInstaller)
 C'est l'application de bureau (smartctrl/desktop.py) : sous Windows avec une
 icône dans la zone de notification et sans console, ailleurs en mode console.
 L'utilisateur final n'a besoin ni de Python ni de Node.js.
+
+Signature Windows (optionnelle) : si SMARTCTRL_SIGN_PFX (chemin d'un certificat
+.pfx de signature de code) et SMARTCTRL_SIGN_PASSWORD sont définies, smartctrl.exe
+et l'installateur sont signés (signtool, Windows SDK). Sinon, rien n'est signé.
 """
 
 import os
@@ -88,6 +92,34 @@ for module in hidden_imports:
 PyInstaller.__main__.run(args)
 
 
+def find_signtool():
+    found = shutil.which('signtool')
+    if found:
+        return found
+    kits = Path(os.environ.get('ProgramFiles(x86)', '')) / 'Windows Kits' / '10' / 'bin'
+    candidates = sorted(kits.glob('*/x64/signtool.exe'))
+    return str(candidates[-1]) if candidates else None
+
+
+def sign(path):
+    """Signe un .exe si un certificat est fourni (SMARTCTRL_SIGN_PFX / SMARTCTRL_SIGN_PASSWORD)"""
+    pfx = os.environ.get('SMARTCTRL_SIGN_PFX')
+    if not (WINDOWS and pfx):
+        return
+    signtool = find_signtool()
+    if not signtool:
+        sys.exit('signtool introuvable : installez le Windows SDK')
+    subprocess.run([
+        signtool, 'sign', '/f', pfx, '/p', os.environ.get('SMARTCTRL_SIGN_PASSWORD', ''),
+        '/fd', 'sha256', '/tr', 'http://timestamp.digicert.com', '/td', 'sha256',
+        '/d', 'SmartCTRL', str(path),
+    ], check=True)
+    print(f'Signé : {path}')
+
+
+sign(DIST_DIR / 'app' / 'smartctrl' / 'smartctrl.exe' if INSTALLER else DIST_DIR / 'smartctrl.exe')
+
+
 def find_iscc():
     candidates = [
         shutil.which('iscc'),
@@ -116,4 +148,6 @@ if INSTALLER and WINDOWS:
     if not iscc:
         sys.exit("Inno Setup 6 introuvable : https://jrsoftware.org/isdl.php (ou winget install JRSoftware.InnoSetup)")
     subprocess.run([iscc, f'/DAppVersion={__version__}', str(ISS_FILE)], check=True)
-    print(f'\nInstallateur : {DIST_DIR / f"SmartCTRL-Setup-{__version__}.exe"}')
+    setup = DIST_DIR / f'SmartCTRL-Setup-{__version__}.exe'
+    sign(setup)
+    print(f'\nInstallateur : {setup}')

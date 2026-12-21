@@ -15,6 +15,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
     steps:
       - uses: actions/checkout@v5
 
@@ -39,8 +41,19 @@ jobs:
       - name: Installer Inno Setup
         run: choco install innosetup --no-progress -y
 
+      # Signature : seulement si les secrets WINDOWS_CERT_* existent (certificat de
+      # signature de code .pfx). Sans eux, l'installateur n'est pas signé.
+      - name: Certificat de signature
+        if: env.WINDOWS_CERT_BASE64 != ''
+        shell: bash
+        run: |
+          echo "$WINDOWS_CERT_BASE64" | base64 -d > "$RUNNER_TEMP/cert.pfx"
+          echo "SMARTCTRL_SIGN_PFX=$RUNNER_TEMP/cert.pfx" >> "$GITHUB_ENV"
+
       - name: Construire l'installateur
         working-directory: python
+        env:
+          SMARTCTRL_SIGN_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: python build.py --installer
 
       - uses: actions/upload-artifact@v7
