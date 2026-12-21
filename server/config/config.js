@@ -26,7 +26,9 @@ export default {
 
   // Python daemon
   python: {
-    venvPath: '../../python/venv/bin/python',
+    venvPath: process.platform === 'win32'
+      ? '../../python/venv/Scripts/python.exe'
+      : '../../python/venv/bin/python',
     scriptPath: '../../python/input_daemon.py',
     startupTimeout: 5000, // 5 secondes
   },

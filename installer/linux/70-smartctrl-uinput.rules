@@ -1,0 +1,4 @@
+# SmartCTRL : la personne connectée devant le PC peut piloter la souris et le
+# clavier via /dev/uinput, sans groupe à ajouter ni déconnexion (tag uaccess).
+# Le nom commence par 70 : les règles uaccess doivent passer avant 73-seat-late.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

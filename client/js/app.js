@@ -4,7 +4,8 @@
  */
 
 import { CONFIG, loadConfig } from './config.js';
-import { logger, verifyToken, vibrate, preventScroll, requestWakeLock } from './utils.js';
+import { logger, vibrate, preventScroll, requestWakeLock } from './utils.js';
+import { obtainToken, forgetToken } from './auth.js';
 import UI from './ui.js';
 import WebSocketManager from './websocket.js';
 import GestureHandler from './gestures.js';
@@ -26,16 +27,19 @@ class SmartRemoteApp {
       // Charger la configuration
       loadConfig();
       
-      // Vérifier le token
-      this.token = verifyToken();
-      if (!this.token) {
-        return;
-      }
-      
       // Initialiser l'UI
       this.ui = new UI();
       this.ui.initAnimations();
-      
+
+      // Jeton de ce téléphone (appairage par QR code, puis gardé en mémoire)
+      const auth = await obtainToken();
+      if (auth.error) {
+        this.ui.setConnectionStatus(false);
+        this.ui.showError(auth.error.title, auth.error.message, false);
+        return;
+      }
+      this.token = auth.token;
+
       // Empêcher le scroll
       preventScroll();
       
@@ -67,7 +71,15 @@ class SmartRemoteApp {
     this.ws = new WebSocketManager(
       this.token,
       () => this.handleConnect(),
-      () => this.handleDisconnect()
+      () => this.handleDisconnect(),
+      (message) => this.ui.showToast(message, 6000),
+      (title, message, revoked) => {
+        if (revoked) {
+          // Le PC ne reconnaît plus ce téléphone : il faudra rescanner
+          forgetToken();
+        }
+        this.ui.showError(title, message, !revoked);
+      }
     );
     
     this.ws.connect();

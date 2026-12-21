@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>SmartCTRL</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/><path d="M12 6.5v5"/>
+      </svg>
+    </span>
+    <span class="brand">SmartCTRL</span>
+  </header>
+
+  <main class="main">
+    <section id="empty" class="empty" hidden>
+      <h1>Associez votre PC</h1>
+      <ol class="steps">
+        <li><span class="num">1</span><div><strong>Lancez SmartCTRL sur le PC</strong>
+          <span class="hint">Clic droit sur l'icône violette, puis « Afficher le QR code ».</span></div></li>
+        <li><span class="num">2</span><div><strong>Connectez le téléphone au même Wi-Fi</strong>
+          <span class="hint">Aucune connexion Internet n'est nécessaire.</span></div></li>
+        <li><span class="num">3</span><div><strong>Scannez le QR code</strong>
+          <span class="hint">Une seule fois : le PC sera retrouvé automatiquement ensuite.</span></div></li>
+      </ol>
+    </section>
+
+    <section id="pcs" hidden>
+      <h2 class="section-title">Mes PC</h2>
+      <ul id="pc-list" class="pc-list"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button id="add" class="button primary" type="button">Scanner le QR code d'un PC</button>
+  </footer>
+
+  <div id="overlay" class="overlay" hidden>
+    <div class="dialog" role="alertdialog" aria-live="polite">
+      <div id="spinner" class="spinner" aria-hidden="true"></div>
+      <h2 id="overlay-title"></h2>
+      <p id="overlay-message"></p>
+      <button id="overlay-close" class="button" type="button">Annuler</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

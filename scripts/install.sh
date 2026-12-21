@@ -2,37 +2,40 @@
 
 echo "SmartCTRL - Installation"
 
-# Vérifier Node.js
-if ! command -v node &> /dev/null; then
-    echo "Node.js non installé"
-    exit 1
-fi
-
 # Vérifier Python
-if ! command -v python &> /dev/null; then
+if command -v python3 &> /dev/null; then
+    PYTHON=python3
+elif command -v python &> /dev/null; then
+    PYTHON=python
+else
     echo "Python non installé"
     exit 1
 fi
 
-echo " Node.js: $(node --version)"
-echo " Python: $(python --version)"
+echo " Python: $($PYTHON --version)"
 
-# Installer dépendances Node.js
-echo ""
-echo "[1/2] Installation Node.js..."
-cd server
-npm install
-cd ..
+if ! $PYTHON -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+    echo "SmartCTRL nécessite Python 3.10 ou plus récent."
+    echo "Mettez à jour votre distribution ou installez une version récente de Python."
+    exit 1
+fi
 
 # Installer dépendances Python
 echo ""
-echo "[2/3] Installation Python..."
-python -m venv venv
-source venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
-deactivate
-echo "[3/3] Configuration /dev/uinput pour Wayland..."
+echo "[1/2] Installation Python..."
+if ! $PYTHON -m venv python/venv; then
+    rm -rf python/venv
+    echo ""
+    echo "Impossible de créer l'environnement Python (module venv manquant)."
+    echo "  Debian / Ubuntu : sudo apt install python3-venv"
+    echo "  Fedora          : sudo dnf install python3"
+    echo "Puis relancez ./scripts/install.sh"
+    exit 1
+fi
+python/venv/bin/pip install --upgrade pip
+python/venv/bin/pip install -r python/requirements.txt || { echo "Echec de l'installation des dépendances"; exit 1; }
+
+echo "[2/2] Configuration /dev/uinput pour Wayland..."
 read -p "Configurer /dev/uinput maintenant ? (O/n): " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Nn]$ ]]; then
@@ -41,5 +44,4 @@ fi
 
 echo ""
 echo "Installation terminée !"
-echo ""
-echo "Pour démarrer: ./scripts/start.sh"
+echo "Démarrer avec: ./scripts/start.sh"

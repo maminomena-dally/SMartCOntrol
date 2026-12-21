@@ -2,5 +2,5 @@
 
 echo "Démarrage SmartCTRL..."
 
-cd server
-npm start
+cd "$(dirname "$0")/../python"
+exec ./venv/bin/python -m smartctrl

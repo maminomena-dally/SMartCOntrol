@@ -7,7 +7,7 @@ set -e
 echo "Installation du service SmartCTRL"
 
 # Vérifier qu'on est à la racine du projet
-if [ ! -f "server/server.js" ]; then
+if [ ! -f "python/smartctrl/server.py" ]; then
     echo " Erreur: Exécutez ce script depuis la racine du projet"
     exit 1
 fi
@@ -31,8 +31,8 @@ After=network.target
 [Service]
 Type=simple
 User=$USER
-WorkingDirectory=$PROJECT_DIR/server
-ExecStart=/usr/bin/node $PROJECT_DIR/server/server.js
+WorkingDirectory=$PROJECT_DIR/python
+ExecStart=$PROJECT_DIR/python/venv/bin/python -m smartctrl
 Restart=on-failure
 RestartSec=10
 StandardOutput=journal

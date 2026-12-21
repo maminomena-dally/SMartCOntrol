@@ -1,0 +1,5 @@
+# Les scripts shell doivent garder des fins de ligne LF, même extraits sous Windows
+# (sinon : « /bin/bash^M: bad interpreter » sous Linux et WSL)
+*.sh text eol=lf
+# Lanceur Gradle de l'application Android (exécuté sous Linux par GitHub Actions)
+gradlew text eol=lf

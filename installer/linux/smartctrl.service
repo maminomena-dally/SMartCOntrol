@@ -1,0 +1,12 @@
+# Service utilisateur : SmartCTRL tourne dès l'ouverture de la session
+[Unit]
+Description=SmartCTRL - télécommande pour PC depuis le téléphone
+After=graphical-session.target
+
+[Service]
+ExecStart=/opt/smartctrl/smartctrl --background
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

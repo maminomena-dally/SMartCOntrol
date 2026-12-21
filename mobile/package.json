@@ -1,0 +1,24 @@
+{
+  "name": "smartctrl-mobile",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Application Android SmartCTRL : retrouve le PC sur le Wi-Fi et ouvre la télécommande",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=iife --target=chrome89 --minify --outfile=www/app.js",
+    "sync": "npm run build && cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/barcode-scanner": "^4.0.1",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

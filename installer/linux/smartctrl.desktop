@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SmartCTRL
+GenericName=Télécommande pour PC
+Comment=Contrôlez ce PC depuis votre téléphone (souris et clavier sans fil)
+Exec=smartctrl
+Icon=smartctrl
+Terminal=false
+Categories=Utility;
+Keywords=télécommande;souris;clavier;téléphone;remote;mouse;keyboard;
